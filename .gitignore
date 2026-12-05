@@ -13,6 +13,10 @@ upload_NEEL/generated_schemas/*.archive.yaml
 upload_NEEL/datasets/*.hdf5
 upload_NEEL/datasets/*.h5
 upload_NEEL/datasets/*.csv
+*.archive.yaml
+
+upload_IFW/*.hdf5
+upload_IFW/*.hdf5
 
 AGENTS.md
 AI_*.md

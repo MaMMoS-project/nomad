@@ -256,6 +256,30 @@ print(api.put('uploads/<PROJECT_ID>/raw/', files=files, auth=api.Auth()).status_
 "
 ```
 
+For the full dataset upload use the retry-robust helper (gitignored, local-only)
+`local_tools/upload_uu_datasets_with_retries.py`, which uploads extras
+(`README.md`, notebook, `packages/`), then all `<name>.h5`, then re-PUTs all
+`<name>.archive.yaml` (each yaml PUT triggers its own processing run, because
+processing is incremental per changed mainfile). It retries dropped transfers
+(the backend can 504 on slow links; PUT is idempotent), waits while the project
+is PENDING/RUNNING, verifies each file server-side by size (and sha256 with
+`--check-hash`), and ends with an OK/SKIP/FAILED overview plus per-entry status:
+
+```bash
+cd upload_UU_DFT+MC
+./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py                 # all groups, all datasets
+./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py --dry-run       # plan + current server state, no writes
+./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py --verify-only   # check server state only
+./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py --group extras --only Mn2MoB4,TaMnNi6
+```
+
+Parameters (defaults): `--project-id 5GZQjwUORbWYBQrgKbXz1A` (test project),
+`--data-dir ./uppsala-data/data`, `--nomad-url https://nomad-lab.eu/backend/api`,
+`--token-file ~/.config/to-nomad/token` (or env `NOMAD_CLIENT_ACCESS_TOKEN`),
+`--group all|extras,h5,yaml`, `--only <names>`, `--max-retries 5`,
+`--poll-interval 10`, `--idle-timeout 1800`, `--check-hash`, `--verify-only`,
+`--dry-run`. Full reference in the script's docstring.
+
 See [doc/uppsala-data-nomad-upload.md](doc/uppsala-data-nomad-upload.md) section
 "Uploading to NOMAD via the API" for the full route/parameter reference
 (`wait_for_processing`, processing polling, rawdir pagination, 504-on-slow-link
