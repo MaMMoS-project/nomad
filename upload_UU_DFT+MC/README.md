@@ -2,6 +2,15 @@
 
 ## Data source (new structure)
 
+Terminology for the generated `.archive.yaml` (full spec:
+[doc/UU_upload_requirements.md](doc/UU_upload_requirements.md)):
+**file reference** = `data_file: <name>.h5` (which h5 sits next to the entry);
+**value link** = `m_annotations.hdf5.path` on a quantity in `definitions:` (value
+filled from the h5 at processing time, nothing inline in `data:`); **inline** =
+value written directly in `data:`. Intrinsic values (Js/Ku/Tc/Ms) are always
+value-linked; repeating `thermal_properties` arrays are always inline (a shared
+hdf5 path would fill only the last MC run).
+
 UU simulation data is available from
 [github.com/MaMMoS-project/uppsala-data](https://github.com/MaMMoS-project/uppsala-data).
 Clone it into this project directory (the clone is gitignored):
