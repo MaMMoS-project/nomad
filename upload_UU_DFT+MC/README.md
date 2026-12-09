@@ -8,9 +8,10 @@ Terminology for the generated `.archive.yaml` (full spec:
 **value link** = `m_annotations.hdf5.path` on a quantity in `definitions:` (value
 filled from the h5 at processing time, nothing inline in `data:`); **inline** =
 value written directly in `data:`. Intrinsic values (Js/Ku/Tc/Ms) are always
-value-linked, and the temperature curves are flat value-linked quantities
-`MC_<n>_<column>` (one per MC run and csv column, path `/thermal_MC_<n>/<column>`)
-— a repeating subsection with a shared hdf5 path would fill only the last MC run.
+value-linked and grouped in a non-repeating `intrinsic_properties` sub-section;
+the temperature curves are value-linked quantities in one non-repeating
+`thermal_MC_<n>` sub-section per MC run (path `/thermal_MC_<n>/<column>`) —
+a repeating sub-section with an hdf5 path would fill only the last MC run.
 
 UU simulation data is available from
 [github.com/MaMMoS-project/uppsala-data](https://github.com/MaMMoS-project/uppsala-data).
@@ -108,18 +109,20 @@ MaMMoS-project/to-nomad (branch `feature/subcollection-subsections`):
   Both `elements` and `chemical_formula` are omitted when `--cif on`. Trade-off: ELN
   base fields (datetime, chemical_formula, ...) show as editable input fields
   in the NOMAD 2.0 UI — accepted because this matches the initial datasets.
-- The full temperature-dependent curves are exported as FLAT value-linked
-  quantities — one `MC_<n>_<column>` array quantity per
-  `UppASD/MC_*/thermal.csv` (mammos csv v3) column (`T, Ms, Js, E, Cv, chi,
-  U_L`; extra csv columns are added dynamically), each with its own
-  `m_annotations.hdf5.path: /thermal_MC_<n>/<column>` and a `mammos_entities`
-  record (ontology label/IRI/description from the csv header). Nothing is
-  inline. A repeating subsection with a shared hdf5 path does NOT work: NOMAD
-  fills only the *last* repeating instance server-side (`create_custom_mapping`
-  uses `m_get_sub_section(sub_section, -1)`), which would map every MC run to
-  the same curve (tested with `example_hdf5_repeating_link/`). The intrinsic
-  properties stay grouped under the entry description ("Intrinsic magnetic
-  properties computed with RSPt and UppASD." from `intrinsic_properties.yaml`).
+- The full temperature-dependent curves are exported as value-linked
+  quantities grouped in one NON-REPEATING `thermal_MC_<n>` sub-section per
+  `UppASD/MC_*/thermal.csv` (mammos csv v3) run — columns `T, Ms, Js, E, Cv,
+  chi, U_L` (extra csv columns are added dynamically), each with its own
+  `m_annotations.hdf5.path: /thermal_MC_<n>/<column>`, plus a `mammos_entities`
+  record (named `MC_<n>_<column>`, ontology label/IRI/description from the csv
+  header). Nothing is inline. A REPEATING sub-section with an hdf5 path does
+  NOT work: NOMAD fills only the *last* repeating instance server-side
+  (`create_custom_mapping` uses `m_get_sub_section(sub_section, -1)`), which
+  would map every MC run to the same curve; non-repeating sub-sections have a
+  single instance, so each run's card is filled from its own h5 path (tested
+  with `example_hdf5_repeating_link/` and the local NOMAD validator). The
+  intrinsic properties (Js/Ku/Tc/Ms) are likewise grouped in a non-repeating
+  `intrinsic_properties` sub-section, value-linked to `/intrinsic_properties/*`.
 - With `--cif on` (run section embedded), `chemical_formula` is omitted and
   the composition is derived from the embedded structure server-side; keeping
   both caused the "elements is already defined" error (see above).

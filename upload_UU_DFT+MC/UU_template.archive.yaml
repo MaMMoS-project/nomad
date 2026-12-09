@@ -42,30 +42,88 @@ definitions:
         data_file:
           type: str
           description: "Name of the uploaded .h5 file in the same upload (raw/); the HDF5Normalizer base section opens it and fills quantities annotated with m_annotations.hdf5.path"
-        # Quantity names/units follow the mammos-entity names as-is
-        # (Js, Ku, Tc, Ms from intrinsic_properties.yaml). Descriptions
-        # with ontology label/IRI are filled at runtime from the mammos
-        # files / mammos-entity; quantities present in the .h5 get
-        # m_annotations.hdf5.path and no inline value. Temperature-dependent
-        # curves are added by the runner as flat 'MC_<n>_<column>' quantities,
-        # each value-linked to /thermal_MC_<n>/<column> in the .h5.
-        Js:
-          type: np.float32
-          unit: T
-          defaultDisplayUnit: "T"
-        Ku:
-          type: np.float32
-          unit: MJ/m^3
-          defaultDisplayUnit: "MJ/m^3"
-        Tc:
-          type: np.float32
-          unit: K
-          defaultDisplayUnit: "K"
-        Ms:
-          type: np.float32
-          unit: kA/m
-          defaultDisplayUnit: "kA/m"
       sub_sections:
+        # Grouping for the NOMAD Data tab: intrinsic values in their own
+        # NON-REPEATING sub-section, one non-repeating sub-section per UppASD
+        # run (thermal_MC_1, thermal_MC_2, thermal_MC_3; the runner adds more
+        # slots dynamically if a dataset ever has more runs). Non-repeating
+        # is required for value links: create_custom_mapping() resolves a
+        # sub-section path with m_get_sub_section(sub_section, -1), which for
+        # a REPEATING sub-section is only the LAST instance — with several
+        # MC runs every instance would get the same curve. Non-repeating
+        # sub-sections have exactly one instance, so each hdf5 path fills its
+        # own card (verified locally with example_hdf5_repeating_link/ and
+        # the grouped example).
+        intrinsic_properties:
+          repeats: false
+          section:
+            # Quantity names/units follow the mammos-entity names as-is
+            # (Js, Ku, Tc, Ms from intrinsic_properties.yaml). Descriptions
+            # with ontology label/IRI are filled at runtime from the mammos
+            # files; quantities present in the .h5 get m_annotations.hdf5.path
+            # and no inline value.
+            quantities:
+              Js:
+                type: np.float32
+                unit: T
+                defaultDisplayUnit: "T"
+                m_annotations:
+                  hdf5:
+                    path: /intrinsic_properties/Js
+              Ku:
+                type: np.float32
+                unit: MJ/m^3
+                defaultDisplayUnit: "MJ/m^3"
+                m_annotations:
+                  hdf5:
+                    path: /intrinsic_properties/Ku
+              Tc:
+                type: np.float32
+                unit: K
+                defaultDisplayUnit: "K"
+                m_annotations:
+                  hdf5:
+                    path: /intrinsic_properties/Tc
+              Ms:
+                type: np.float32
+                unit: kA/m
+                defaultDisplayUnit: "kA/m"
+                m_annotations:
+                  hdf5:
+                    path: /intrinsic_properties/Ms
+        thermal_MC_1:
+          repeats: false
+          section:
+            quantities:
+              T: {type: np.float32, shape: ['*'], unit: K, defaultDisplayUnit: "K", m_annotations: {hdf5: {path: /thermal_MC_1/T}}}
+              Ms: {type: np.float32, shape: ['*'], unit: kA/m, defaultDisplayUnit: "kA/m", m_annotations: {hdf5: {path: /thermal_MC_1/Ms}}}
+              Js: {type: np.float32, shape: ['*'], unit: T, defaultDisplayUnit: "T", m_annotations: {hdf5: {path: /thermal_MC_1/Js}}}
+              E: {type: np.float32, shape: ['*'], unit: eV, defaultDisplayUnit: "eV", m_annotations: {hdf5: {path: /thermal_MC_1/E}}}
+              Cv: {type: np.float32, shape: ['*'], unit: eV/K, defaultDisplayUnit: "eV/K", m_annotations: {hdf5: {path: /thermal_MC_1/Cv}}}
+              chi: {type: np.float32, shape: ['*'], m_annotations: {hdf5: {path: /thermal_MC_1/chi}}}
+              U_L: {type: np.float32, shape: ['*'], m_annotations: {hdf5: {path: /thermal_MC_1/U_L}}}
+        thermal_MC_2:
+          repeats: false
+          section:
+            quantities:
+              T: {type: np.float32, shape: ['*'], unit: K, defaultDisplayUnit: "K", m_annotations: {hdf5: {path: /thermal_MC_2/T}}}
+              Ms: {type: np.float32, shape: ['*'], unit: kA/m, defaultDisplayUnit: "kA/m", m_annotations: {hdf5: {path: /thermal_MC_2/Ms}}}
+              Js: {type: np.float32, shape: ['*'], unit: T, defaultDisplayUnit: "T", m_annotations: {hdf5: {path: /thermal_MC_2/Js}}}
+              E: {type: np.float32, shape: ['*'], unit: eV, defaultDisplayUnit: "eV", m_annotations: {hdf5: {path: /thermal_MC_2/E}}}
+              Cv: {type: np.float32, shape: ['*'], unit: eV/K, defaultDisplayUnit: "eV/K", m_annotations: {hdf5: {path: /thermal_MC_2/Cv}}}
+              chi: {type: np.float32, shape: ['*'], m_annotations: {hdf5: {path: /thermal_MC_2/chi}}}
+              U_L: {type: np.float32, shape: ['*'], m_annotations: {hdf5: {path: /thermal_MC_2/U_L}}}
+        thermal_MC_3:
+          repeats: false
+          section:
+            quantities:
+              T: {type: np.float32, shape: ['*'], unit: K, defaultDisplayUnit: "K", m_annotations: {hdf5: {path: /thermal_MC_3/T}}}
+              Ms: {type: np.float32, shape: ['*'], unit: kA/m, defaultDisplayUnit: "kA/m", m_annotations: {hdf5: {path: /thermal_MC_3/Ms}}}
+              Js: {type: np.float32, shape: ['*'], unit: T, defaultDisplayUnit: "T", m_annotations: {hdf5: {path: /thermal_MC_3/Js}}}
+              E: {type: np.float32, shape: ['*'], unit: eV, defaultDisplayUnit: "eV", m_annotations: {hdf5: {path: /thermal_MC_3/E}}}
+              Cv: {type: np.float32, shape: ['*'], unit: eV/K, defaultDisplayUnit: "eV/K", m_annotations: {hdf5: {path: /thermal_MC_3/Cv}}}
+              chi: {type: np.float32, shape: ['*'], m_annotations: {hdf5: {path: /thermal_MC_3/chi}}}
+              U_L: {type: np.float32, shape: ['*'], m_annotations: {hdf5: {path: /thermal_MC_3/U_L}}}
         mammos_entities:
           repeats: true
           section:
@@ -90,8 +148,4 @@ data:
 
   description: "Data for atomistic and spin-dynamics calculations done within the project MaMMoS at Uppsala University.\nA juypter-notebook showing how to handle the data can be found next to the raw data. \n\nAdditional information on the datasets and corresponding MODA diagrams can be found on https://mammos-project.github.io/resources.html ."
 
-  Js: $Js$
-  Ku: $Ku$
-  Tc: $Tc$
-  Ms: $Ms$
   mammos_entities: $mammos_entities$

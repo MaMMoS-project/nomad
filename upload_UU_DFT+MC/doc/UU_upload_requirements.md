@@ -38,26 +38,26 @@ Checked against: official upload `UU_data_2026` (`0soXVx2wRO-d2km1nWLQHA`,
    `Js_300` (it was computed by us, not stored in the h5). We only upload what
    the mammos-entity collections contain. Implemented: the runner no longer
    emits `Js_300` at all.
-4. The temperature curves are FLAT value-linked quantities: one quantity
-   `MC_<n>_<column>` per UppASD run and csv column (e.g. `MC_1_Js`), each with
-   its own `m_annotations.hdf5.path: /thermal_MC_<n>/<column>`. Nothing is
-   inline in `data:`. Decision 2026-12-05, because we tested both options with
-   minimal examples (`example_hdf5_repeating_link/`):
-   - repeating subsection + one shared hdf5 path: BROKEN. NOMAD fills only the
-     last repeating instance (`nomad/datamodel/util.py:141`,
-     `m_get_sub_section(sub_section, -1)`), so with several MC runs every block
-     would show the same curve.
-   - flat quantities with per-run paths: WORKS. Each `MC_<n>_<column>` gets its
-     own curve from the h5 (verified locally with the real NOMAD normalizer:
-     Co3Mn2Ge, 3 runs, all three `MC_*_Js` arrays filled with their own values).
-   Flat also keeps a single source of truth (the h5) — no duplicated arrays in
-   the yaml — and the processed archive is identical in shape for every
-   dataset, so users and scripts can rely on `MC_<n>_<column>` names.
-5. Grouping for display: intrinsic values are labeled by the entry description
-   "Intrinsic magnetic properties computed with RSPt and UppASD"; the flat
-   `MC_<n>_<column>` quantities are the temperature-dependent values (run name
-   and column in the quantity name); `mammos_entities` lists ontology
-   label/IRI/unit for every quantity, intrinsic and thermal.
+4. Value links only work per unique sub-section instance: NOMAD resolves a
+   sub-section path with `m_get_sub_section(sub_section, -1)`
+   (`nomad/datamodel/util.py:141`), so a REPEATING sub-section with an hdf5
+   path gets only its LAST instance filled (tested 2026-12-05 with the minimal
+   example in `example_hdf5_repeating_link/`). Therefore all value-linked
+   groups are NON-REPEATING sub-sections:
+   - `intrinsic_properties` (repeats: false) holds Js, Ku, Tc, Ms, each with
+     `m_annotations.hdf5.path: /intrinsic_properties/<Q>`.
+   - one `thermal_MC_<n>` sub-section (repeats: false) per UppASD run
+     (`MC_1`, `MC_2`, ...; template pre-declares MC_1..3, the runner adds more
+     slots dynamically), each column quantity with its own path
+     `/thermal_MC_<n>/<column>`. Nothing is inline in `data:` — the h5 stays
+     the single source of truth. Verified locally with the real NOMAD
+     normalizer: Co3Mn2Ge, 3 runs, all three `thermal_MC_*` cards filled with
+     their own curves (2026-12-09).
+5. Grouping for display is exactly these sub-sections: the Data tab shows one
+   card for `intrinsic_properties` and one per `thermal_MC_<n>`; the entry
+   description labels the intrinsics ("Intrinsic magnetic properties computed
+   with RSPt and UppASD"); `mammos_entities` lists ontology label/IRI/unit for
+   every quantity (intrinsic and thermal, named `MC_<n>_<column>`).
 6. `elements` is a comma-separated string ("Al, C, Fe"), never a list
    (nomad-lab 2.0.1 crashes on a list and fills nothing).
 7. `name` = `UU-DFT+MC-<name>`, `short_name` = `UU-<name>`,
@@ -72,14 +72,17 @@ Checked against: official upload `UU_data_2026` (`0soXVx2wRO-d2km1nWLQHA`,
 - Official upload (2026-11-17): Js/Ku/Tc/Ms value-linked, `Js_300` inline,
   no temperature curves, no `elements`, made by this repo's runner
   (`run_convert_UU_data_to_h5_and_creat_yaml.py`), not by to-nomad.
-- Now (2026-12-05): same value links for Js/Ku/Tc/Ms, `Js_300` dropped,
-  `elements` added, temperature curves as flat value-linked `MC_<n>_<column>`
-  quantities. Zip layout: `<name>_structure.cif` and `raw_datasets/<name>/`.
+- Now (2026-12-09): same value links, but grouped for display — intrinsics in
+  a non-repeating `intrinsic_properties` sub-section, temperature curves in
+  non-repeating `thermal_MC_<n>` sub-sections (repeating sub-sections cannot
+  be value-linked: only the last instance is filled). `Js_300` dropped,
+  `elements` added. Zip layout: `<name>_structure.cif` and `raw_datasets/<name>/`.
 
 ## If the value links ever break
 
 They are set in `packages/nomad_archive_extras.py` (`H5_RESULT_ALIASES`,
 `h5_results_map`) and applied in `run_convert_UU_data_to_h5_and_creat_yaml.py`
-(the `data.pop(q)` branch for intrinsics, the flat `MC_<n>_<column>` block for
-thermal curves). A unit test should assert: Js/Ku/Tc/Ms and every `MC_<n>_*`
-quantity have `m_annotations.hdf5.path` and no inline value in `data:`.
+(intrinsics into the `intrinsic_properties` sub-section, thermal curves into
+the `thermal_MC_<n>` sub-sections). A unit test should assert: Js/Ku/Tc/Ms and
+every `thermal_MC_<n>` column quantity have `m_annotations.hdf5.path` and no
+inline value in `data:`.

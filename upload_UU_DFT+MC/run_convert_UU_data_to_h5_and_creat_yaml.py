@@ -24,10 +24,109 @@ def resolve_datasets_dir(datasets_dir):
     return "./datasets"
 
 
-# Usage: python run_convert_UU_data_to_h5_and_creat_yaml.py [subfolder_name]
-def main():
-    import argparse
+def _newest_mtime(path):
+    """Newest mtime of `path` itself or any file below it (recursive)."""
+    newest = os.path.getmtime(path)
+    for root, _dirs, files in os.walk(path):
+        for f in files:
+            newest = max(newest, os.path.getmtime(os.path.join(root, f)))
+    return newest
+
+
+def outputs_up_to_date(datasets_dir, subfolder, make_zip=True):
+    """True when <name>.h5 / <name>.archive.yaml (and zip) exist and are newer
+    than every source file AND newer than the scripts/template that generate
+    them — i.e. a rerun would not change anything."""
+    src_mtime = _newest_mtime(os.path.join(datasets_dir, subfolder))
+    deps = [
+        os.path.join(SCRIPT_DIR, "run_convert_UU_data_to_h5_and_creat_yaml.py"),
+        os.path.join(SCRIPT_DIR, "convert_UU_data_to_h5.py"),
+        os.path.join(SCRIPT_DIR, "UU_template.archive.yaml"),
+    ]
+    dep_mtime = max(os.path.getmtime(p) for p in deps if os.path.exists(p))
+    need = max(src_mtime, dep_mtime)
+    h5 = os.path.join(datasets_dir, f"{subfolder}.h5")
+    yml = os.path.join(datasets_dir, f"{subfolder}.archive.yaml")
+    if not (os.path.isfile(h5) and os.path.getmtime(h5) >= need):
+        return False
+    if not (os.path.isfile(yml) and os.path.getmtime(yml) >= need):
+        return False
+    if make_zip:
+        z = os.path.join(
+            os.path.dirname(datasets_dir) or ".", "uploads", f"{subfolder}_archive.zip"
+        )
+        if not (os.path.isfile(z) and os.path.getmtime(z) >= need):
+            return False
+    return True
+
+
+def _write_zip(zip_filename, h5_file, yaml_file, subfolder_path, subfolder):
+    """Build the upload zip: .h5 + .archive.yaml + notebook + README.md +
+    <name>_structure.cif + raw_datasets/<name>/ tree + packages/*.py."""
     import zipfile
+
+    with zipfile.ZipFile(zip_filename, "w") as zipf:
+        # Add .h5 and .yaml files to the root of the zip
+        if os.path.exists(h5_file):
+            zipf.write(h5_file, arcname=os.path.basename(h5_file))
+        if os.path.exists(yaml_file):
+            zipf.write(yaml_file, arcname=os.path.basename(yaml_file))
+
+        # Add the Jupyter notebook to the root of the zip
+        notebook_file = os.path.join(SCRIPT_DIR, "Evaluation_dataset_UU.ipynb")
+        if os.path.exists(notebook_file):
+            zipf.write(notebook_file, arcname=os.path.basename(notebook_file))
+
+        # Add the general README.md at the zip root (exact name — this is what
+        # the NOMAD GUI shows in the upload overview; UploadOverview.js fetches
+        # exactly raw/README.md). It is dataset-agnostic and byte-identical in
+        # every zip, so even a multi-zip upload (same-name raw files are
+        # silently overwritten server-side) is harmless. The dataset-specific
+        # names/values live in the entry's Data tab and in <name>.h5 /
+        # <name>.archive.yaml / raw_datasets/<name>/ in this zip.
+        general_readme = os.path.join(SCRIPT_DIR, "README_upload.md")
+        if os.path.exists(general_readme):
+            zipf.write(general_readme, arcname="README.md")
+
+        # Add the crystal structure file to the root of the zip as raw data.
+        # This is independent of --cif: the .cif is ALWAYS shipped in the zip
+        # when present (raw data / provenance); --cif only controls whether
+        # the .archive.yaml embeds the parsed run section (preview) or uses
+        # chemical_formula instead.
+        cif_path = os.path.join(subfolder_path, "structure.cif")
+        if os.path.isfile(cif_path):
+            # <name>_structure.cif so all per-dataset files sort together
+            # (<name>.archive.yaml, <name>.h5, <name>_structure.cif)
+            zipf.write(cif_path, arcname=f"{subfolder}_structure.cif")
+
+        # Add all content from the original source_dir to a 'raw_datasets/[source_dir_name]' subfolder in the zip
+        for root, dirs, files in os.walk(subfolder_path):
+            for file in files:
+                file_path = os.path.join(root, file)
+                # Calculate the relative path from the subfolder_path
+                relative_path = os.path.relpath(file_path, subfolder_path)
+                # Add the file to the 'raw_datasets/[source_dir_name]' subfolder in the zip
+                arcname = os.path.join("raw_datasets", subfolder, relative_path)
+                zipf.write(file_path, arcname=arcname)
+
+        # Add only .py files from the packages subfolder to the zip
+        packages_dir = os.path.join(SCRIPT_DIR, "packages")
+        if os.path.exists(packages_dir):
+            for root, dirs, files in os.walk(packages_dir):
+                for file in files:
+                    if file.endswith(".py"):
+                        file_path = os.path.join(root, file)
+                        # Use the relative path from the script directory to maintain folder structure
+                        arcname = os.path.relpath(file_path, SCRIPT_DIR)
+                        zipf.write(file_path, arcname=arcname)
+    print(
+        f"Created {zip_filename} containing .h5, .yaml files, Jupyter notebook, all content from {subfolder} in 'raw_datasets/{subfolder}' subfolder, and .py files from packages folder.",
+        flush=True,
+    )
+
+
+def _build_arg_parser():
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Run convert_UU_data_to_h5.py for ONE dataset subfolder and create a "
@@ -42,7 +141,7 @@ def main():
       processed per run, not all subfolders.
   python batch_process_datasets.py [--datasets_dir DIR] [--only A,B,C]
       batch mode: process ALL subfolders of the datasets directory (or a
-      comma-separated subset with --only), one run_convert invocation each
+      comma-separated subset with --only), in-process with progress reporting
 """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -77,35 +176,54 @@ def main():
         "Stages a temp dir with just this dataset's .archive.yaml + .h5 (+ cif) so only "
         "this dataset is validated. Exits non-zero if validation fails.",
     )
-    args = parser.parse_args()
-    subfolder = args.source_dir
-    datasets_dir = resolve_datasets_dir(args.datasets_dir)
-    print(f"Datasets directory: {os.path.abspath(datasets_dir)}")
+    parser.add_argument(
+        "--no-zip",
+        action="store_true",
+        help="Do not build the upload zip (the NOMAD uploader sends .h5/.archive.yaml "
+        "directly; the zip duplicates the whole raw tree)",
+    )
+    parser.add_argument(
+        "--skip-if-unchanged",
+        action="store_true",
+        help="Skip when .h5/.archive.yaml/zip are newer than the source folder and the "
+        "generating scripts (rerun would not change anything)",
+    )
+    return parser
+
+
+def process_dataset(subfolder, datasets_dir=None, cif="off", validate=False, make_zip=True, skip_if_unchanged=False):
+    """Process ONE dataset subfolder: build <name>.h5 + <name>.archive.yaml (+ zip).
+
+    Callable in-process (batch_process_datasets.py imports it), so the heavy
+    mammos_entity/ontology import happens once per worker process instead of
+    once per dataset when running as a subprocess.
+    """
+    datasets_dir = resolve_datasets_dir(datasets_dir)
+    print(f"Datasets directory: {os.path.abspath(datasets_dir)}", flush=True)
     subfolder_path = os.path.join(datasets_dir, subfolder)
+    if skip_if_unchanged and outputs_up_to_date(datasets_dir, subfolder, make_zip):
+        print(f"Skip {subfolder}: .h5/.archive.yaml/zip are up to date", flush=True)
+        return
     if not os.path.isdir(subfolder_path):
-        print(f"Error: {subfolder_path} is not a valid directory.")
-        sys.exit(1)
+        raise RuntimeError(f"{subfolder_path} is not a valid directory.")
 
     from packages import check_file_and_folder_structure as cffs
 
     structure_ok = cffs.check_dataset_structure(subfolder_path)
     if structure_ok is False:
-        print(f"Error: dataset '{subfolder_path}' failed the structure validation.")
-        sys.exit(1)
+        raise RuntimeError(f"dataset '{subfolder_path}' failed the structure validation.")
 
     # Whether to embed the cif as an inline run section (structure preview)
     cif_path = os.path.join(subfolder_path, "structure.cif")
-    use_cif = args.cif == "on" or (args.cif == "auto" and os.path.isfile(cif_path))
-    if args.cif == "on" and not os.path.isfile(cif_path):
-        print(f"Error: --cif on but no structure.cif in {subfolder_path}")
-        sys.exit(1)
+    use_cif = cif == "on" or (cif == "auto" and os.path.isfile(cif_path))
+    if cif == "on" and not os.path.isfile(cif_path):
+        raise RuntimeError(f"--cif on but no structure.cif in {subfolder_path}")
     if not use_cif:
         print(
             "cif not embedded (--cif off or no structure.cif): "
             "chemical_formula from the folder name will be used instead."
         )
 
-    script = os.path.join(SCRIPT_DIR, "convert_UU_data_to_h5.py")
     h5_file = os.path.join(datasets_dir, f"{subfolder}.h5")
     yaml_file = os.path.join(datasets_dir, f"{subfolder}.archive.yaml")
 
@@ -114,17 +232,13 @@ def main():
     os.makedirs(uploads_dir, exist_ok=True)
     zip_filename = os.path.join(uploads_dir, f"{subfolder}_archive.zip")
 
-    # Run the conversion script and create the .h5 file in datasets
-    cmd = [
-        sys.executable,
-        script,
-        "--source_dir",
-        subfolder_path,
-        "--output_file",
-        h5_file,
-    ]
-    print(f"Running: {' '.join(cmd)}")
-    subprocess.run(cmd, check=True)
+    # Build the .h5 IN-PROCESS: convert_UU_data_to_h5.convert() is import-safe,
+    # so the heavy mammos_entity/ontology import is paid once per process,
+    # not once per dataset (was: subprocess per dataset, ~22 s import each).
+    from convert_UU_data_to_h5 import convert
+
+    print(f"Converting {subfolder_path} -> {h5_file}", flush=True)
+    convert(subfolder_path, output_file=h5_file)
 
     # Compute the values for the archive fields
     from packages import data_tests_functions as dtf
@@ -208,19 +322,21 @@ def main():
             print(f"Warning: could not derive elements from '{formula}': {e}")
     data["name"] = f"UU-DFT+MC-{subfolder}"
     data["short_name"] = f"UU-{subfolder}"
-    quantities = doc["definitions"]["sections"]["Simulation_data_from_UU"]["quantities"]
+    sub_sections = doc["definitions"]["sections"]["Simulation_data_from_UU"]["sub_sections"]
+    intr_quantities = sub_sections["intrinsic_properties"]["section"]["quantities"]
 
-    # Link the uploaded .h5 as data_file; quantities present in the h5
-    # "results" group are referenced via m_annotations.hdf5.path (filled by
-    # the HDF5Normalizer server-side) and get no inline value here.
+    # Link the uploaded .h5 as data_file; intrinsic quantities present in the
+    # h5 are referenced via m_annotations.hdf5.path (filled by the
+    # HDF5Normalizer server-side) and get no inline value here. They live in
+    # the non-repeating 'intrinsic_properties' sub-section (display grouping;
+    # non-repeating is required for value links to hit the single instance).
     data["data_file"] = os.path.basename(h5_file)
     h5_map = nae.h5_results_map(h5_file)
     for q, val in {"Js": js, "Ku": ku, "Tc": tc, "Ms": ms}.items():
         if q in h5_map:
-            quantities[q]["m_annotations"] = {"hdf5": {"path": h5_map[q]}}
-            data.pop(q, None)
+            intr_quantities[q]["m_annotations"] = {"hdf5": {"path": h5_map[q]}}
         else:
-            data[q] = rnd(val)
+            data.setdefault("intrinsic_properties", {})[q] = rnd(val)
     if props is not None:
         data["mammos_entities"] = nae.mammos_entity_records(props)
     else:
@@ -231,7 +347,7 @@ def main():
     if props is not None:
         for q in ["Js", "Ku", "Tc", "Ms"]:
             entry = props.get(q, {})
-            quantities[q]["description"] = nae.ontology_description(
+            intr_quantities[q]["description"] = nae.ontology_description(
                 entry.get("ontology_label") or "",
                 entry.get("ontology_iri") or "",
                 entry.get("description") or "",
@@ -241,20 +357,22 @@ def main():
             data["description"] = f"{data.get('description') or ''}\n{yaml_desc}".strip()
     else:
         for r in data["mammos_entities"]:
-            if r["value_key"] in quantities:
-                quantities[r["value_key"]]["description"] = nae.ontology_description(
+            if r["value_key"] in intr_quantities:
+                intr_quantities[r["value_key"]]["description"] = nae.ontology_description(
                     r["ontology_label"], r["ontology_iri"], r["description"]
                 )
 
-    # Temperature-dependent curves as FLAT value-linked quantities: one
-    # quantity 'MC_<n>_<column>' per UppASD/MC_*/thermal.csv column, each
-    # with its own m_annotations.hdf5.path (/thermal_MC_<n>/<column>), so
-    # every run's curve is filled from the h5 independently and no values
-    # are duplicated inline. A repeating subsection with a shared hdf5 path
-    # does NOT work: create_custom_mapping() fills only the LAST repeating
-    # instance (m_get_sub_section(sub_section, -1)), so with several MC_*
-    # runs a single path would map every instance to the same curve
-    # (verified with example_hdf5_repeating_link/).
+    # Temperature-dependent curves as value-linked quantities inside one
+    # NON-REPEATING sub-section per UppASD run ('thermal_MC_<n>', declared in
+    # the template; extra run slots are added dynamically here). Each column
+    # quantity carries its own m_annotations.hdf5.path (/thermal_MC_<n>/<col>)
+    # and no inline value. Non-repeating is required: create_custom_mapping()
+    # resolves a sub-section path with m_get_sub_section(sub_section, -1),
+    # which for a REPEATING sub-section is only the LAST instance — with
+    # several MC runs a shared path would map every instance to the same
+    # curve (verified with example_hdf5_repeating_link/). Non-repeating
+    # sub-sections have exactly one instance, so each run's card is filled
+    # from its own h5 path.
     uppasd_dir = os.path.join(subfolder_path, "UppASD")
     if os.path.isdir(uppasd_dir):
         for mc in sorted(os.listdir(uppasd_dir)):
@@ -262,8 +380,11 @@ def main():
             if not (mc.startswith("MC_") and os.path.isfile(csv_path)):
                 continue
             _thermal_df, tmeta = dtf.read_thermal_csv(csv_path)
+            slot = sub_sections.setdefault(
+                f"thermal_{mc}", {"repeats": False, "section": {"quantities": {}}}
+            )
+            slot_quantities = slot["section"]["quantities"]
             for col in tmeta["columns"]:
-                qname = f"{mc}_{col}"
                 unit = tmeta["units"].get(col) or ""
                 label = tmeta["ontology_labels"].get(col, "")
                 iri = tmeta["ontology_iris"].get(col, "")
@@ -277,11 +398,11 @@ def main():
                 if unit:
                     q_def["unit"] = unit
                     q_def["defaultDisplayUnit"] = unit
-                quantities[qname] = q_def
+                slot_quantities[col] = q_def
                 data.setdefault("mammos_entities", []).append(
                     {
-                        "name": qname,
-                        "value_key": qname,
+                        "name": f"{mc}_{col}",
+                        "value_key": f"{mc}_{col}",
                         "source_type": "Entity",
                         "ontology_label": label,
                         "ontology_iri": iri,
@@ -314,7 +435,7 @@ def main():
         f"Tc: {rnd(tc)} K, Ms: {rnd(ms)} kA/m"
     )
 
-    if args.validate:
+    if validate:
         # Level-1 local validation with the REAL NOMAD parser + normalizer
         # chain (scripts/validate_archive_locally.py, opt-in nomad-test env).
         # Stage a temp dir with ONLY this dataset's files — the archive's
@@ -327,11 +448,10 @@ def main():
             SCRIPT_DIR, ".pixi", "envs", "nomad-test", "bin", "python"
         )
         if not os.path.exists(nomad_test_python):
-            print(
-                "Error: --validate needs the opt-in nomad-test pixi env. "
+            raise RuntimeError(
+                "--validate needs the opt-in nomad-test pixi env. "
                 "Run once: pixi install -e nomad-test"
             )
-            sys.exit(2)
         with tempfile.TemporaryDirectory() as stage:
             staged_yaml = os.path.join(stage, os.path.basename(yaml_file))
             shutil.copy(yaml_file, staged_yaml)
@@ -344,68 +464,33 @@ def main():
             print(f"Local validation: {' '.join(cmd)}")
             result = subprocess.run(cmd)
         if result.returncode != 0:
-            print(f"Local validation FAILED for {subfolder} (normalized archive: {json_out})")
-            sys.exit(1)
+            raise RuntimeError(f"Local validation FAILED for {subfolder} (normalized archive: {json_out})")
         print(f"Local validation OK for {subfolder} (normalized archive: {json_out})")
 
-    # Create a .zip containing the .h5, .yaml files, all content of source_dir in a 'datasets' subfolder, and the packages folder
-    with zipfile.ZipFile(zip_filename, "w") as zipf:
-        # Add .h5 and .yaml files to the root of the zip
-        if os.path.exists(h5_file):
-            zipf.write(h5_file, arcname=os.path.basename(h5_file))
-        if os.path.exists(yaml_file):
-            zipf.write(yaml_file, arcname=os.path.basename(yaml_file))
+    if make_zip:
+        _write_zip(zip_filename, h5_file, yaml_file, subfolder_path, subfolder)
 
-        # Add the Jupyter notebook to the root of the zip
-        notebook_file = os.path.join(SCRIPT_DIR, "Evaluation_dataset_UU.ipynb")
-        if os.path.exists(notebook_file):
-            zipf.write(notebook_file, arcname=os.path.basename(notebook_file))
 
-        # Add the general README.md at the zip root (exact name — this is what
-        # the NOMAD GUI shows in the upload overview; UploadOverview.js fetches
-        # exactly raw/README.md). It is dataset-agnostic and byte-identical in
-        # every zip, so even a multi-zip upload (same-name raw files are
-        # silently overwritten server-side) is harmless. The dataset-specific
-        # names/values live in the entry's Data tab and in <name>.h5 /
-        # <name>.archive.yaml / raw_datasets/<name>/ in this zip.
-        general_readme = os.path.join(SCRIPT_DIR, "README_upload.md")
-        if os.path.exists(general_readme):
-            zipf.write(general_readme, arcname="README.md")
+def main():
+    import sys as _sys
 
-        # Add the crystal structure file to the root of the zip as raw data.
-        # This is independent of --cif: the .cif is ALWAYS shipped in the zip
-        # when present (raw data / provenance); --cif only controls whether
-        # the .archive.yaml embeds the parsed run section (preview) or uses
-        # chemical_formula instead.
-        cif_path = os.path.join(subfolder_path, "structure.cif")
-        if os.path.isfile(cif_path):
-            # <name>_structure.cif so all per-dataset files sort together
-            # (<name>.archive.yaml, <name>.h5, <name>_structure.cif)
-            zipf.write(cif_path, arcname=f"{subfolder}_structure.cif")
-
-        # Add all content from the original source_dir to a 'raw_datasets/[source_dir_name]' subfolder in the zip
-        for root, dirs, files in os.walk(subfolder_path):
-            for file in files:
-                file_path = os.path.join(root, file)
-                # Calculate the relative path from the subfolder_path
-                relative_path = os.path.relpath(file_path, subfolder_path)
-                # Add the file to the 'raw_datasets/[source_dir_name]' subfolder in the zip
-                arcname = os.path.join("raw_datasets", subfolder, relative_path)
-                zipf.write(file_path, arcname=arcname)
-
-        # Add only .py files from the packages subfolder to the zip
-        packages_dir = os.path.join(SCRIPT_DIR, "packages")
-        if os.path.exists(packages_dir):
-            for root, dirs, files in os.walk(packages_dir):
-                for file in files:
-                    if file.endswith(".py"):
-                        file_path = os.path.join(root, file)
-                        # Use the relative path from the script directory to maintain folder structure
-                        arcname = os.path.relpath(file_path, SCRIPT_DIR)
-                        zipf.write(file_path, arcname=arcname)
-    print(
-        f"Created {zip_filename} containing .h5, .yaml files, Jupyter notebook, all content from {subfolder} in 'raw_datasets/{subfolder}' subfolder, and .py files from packages folder."
-    )
+    try:
+        _sys.stdout.reconfigure(line_buffering=True)
+    except Exception:
+        pass
+    args = _build_arg_parser().parse_args()
+    try:
+        process_dataset(
+            args.source_dir,
+            args.datasets_dir,
+            cif=args.cif,
+            validate=args.validate,
+            make_zip=not args.no_zip,
+            skip_if_unchanged=args.skip_if_unchanged,
+        )
+    except RuntimeError as e:
+        print(f"Error: {e}")
+        _sys.exit(1)
 
 
 if __name__ == "__main__":

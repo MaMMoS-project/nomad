@@ -18,11 +18,12 @@ composition and values of **this** entry are in:
 
 - the **entry page → Overview** tab: Material section (chemical formula and
   elements), Comment;
-- the **entry page → Data** tab: the data section with the quantities
-  (`Js`, `Js_300`, `Ku`, `Tc`, `Ms` — linked to the uploaded `.h5`, and the
-  repeating `thermal_properties` subsection with the temperature-dependent
-  curves `T, Ms, Js, E, Cv, chi, U_L`), plus `mammos_entities` with the EMMO
-  ontology labels/IRIs;
+- the **entry page → Data** tab: the data section with the sub-sections
+  `intrinsic_properties` (`Js`, `Ku`, `Tc`, `Ms` — value-linked to
+  `/intrinsic_properties/*` in the uploaded `.h5`) and one `thermal_MC_<n>`
+  per UppASD run (temperature-dependent curves, each column value-linked to
+  `/thermal_MC_<n>/<column>` in the `.h5`), plus `mammos_entities` with the
+  EMMO ontology labels/IRIs;
 - the **raw files** of this upload (see below), in particular
   `<dataset>.archive.yaml` and `<dataset>.h5`.
 
