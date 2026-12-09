@@ -8,8 +8,9 @@ Terminology for the generated `.archive.yaml` (full spec:
 **value link** = `m_annotations.hdf5.path` on a quantity in `definitions:` (value
 filled from the h5 at processing time, nothing inline in `data:`); **inline** =
 value written directly in `data:`. Intrinsic values (Js/Ku/Tc/Ms) are always
-value-linked; repeating `thermal_properties` arrays are always inline (a shared
-hdf5 path would fill only the last MC run).
+value-linked, and the temperature curves are flat value-linked quantities
+`MC_<n>_<column>` (one per MC run and csv column, path `/thermal_MC_<n>/<column>`)
+— a repeating subsection with a shared hdf5 path would fill only the last MC run.
 
 UU simulation data is available from
 [github.com/MaMMoS-project/uppsala-data](https://github.com/MaMMoS-project/uppsala-data).
@@ -44,8 +45,10 @@ Datasets in this layout are validated with
 pixi; see `pixi.toml`) plus an internal structural check
 (`packages/check_file_and_folder_structure.py: check_uppsala_structure`). The
 `.archive.yaml` placeholders are filled directly from
-`intrinsic_properties.yaml` (`Js` -> `Js_0`, `Ku` -> `K1_300`, `Tc`, `Ms`), and
-`Js_300` is interpolated from `UppASD/MC_1/thermal.csv` at 300 K.
+`intrinsic_properties.yaml` (`Js`, `Ku`, `Tc`, `Ms`). Computed extras such as
+`Js_300` (interpolated from `UppASD/MC_1/thermal.csv` at 300 K) are dropped:
+only values stored in the h5 are uploaded (decision 2026-12-05, see
+[doc/UU_upload_requirements.md](doc/UU_upload_requirements.md)).
 
 ### Change from the prior static solution
 
@@ -55,8 +58,7 @@ anisotropy constant at 300 K") with a MJ/m^3 -> J/m^3 conversion, and `Js`
 to `Js_0`. This was wrong: the ME `Ku` (ontology label
 `UniaxialAnisotropyConstant`) is not "K1 at 300 K". Now the mammos-entity
 **variable names, ontology labels and units are used as-is** — the archive
-quantities are `Js`, `Ku` (MJ/m^3), `Tc`, `Ms` (plus `Js_300`, the Js curve
-interpolated at 300 K from `thermal.csv`), and quantity/entry descriptions
+quantities are `Js`, `Ku` (MJ/m^3), `Tc`, `Ms`, and quantity/entry descriptions
 are filled at runtime from `intrinsic_properties.yaml` / the EMMO ontology
 instead of being hardcoded in the template. In the `.h5` file the new-layout
 path already stored the ME names and the per-entry `description` from the
@@ -106,18 +108,16 @@ MaMMoS-project/to-nomad (branch `feature/subcollection-subsections`):
   Both `elements` and `chemical_formula` are omitted when `--cif on`. Trade-off: ELN
   base fields (datetime, chemical_formula, ...) show as editable input fields
   in the NOMAD 2.0 UI — accepted because this matches the initial datasets.
-- The full temperature-dependent curves are exported as a repeating
-  `thermal_properties` subsection — one entry per `UppASD/MC_*/thermal.csv`
-  (mammos csv v3), named `MC_1`, `MC_2`, …, described by the csv header
-  comment ("Temperature-dependent quantities computed with UppASD"), with
-  array quantities `T, Ms, Js, E, Cv, chi, U_L` (ME names/units as-is, extra
-  csv columns are added dynamically) and a per-column `mammos_entities`
-  record (ontology label/IRI/description from the csv header). The arrays are
-  written inline — an `hdf5.path` annotation on the shared quantity
-  definition would fill only the *last* repeating instance server-side
-  (`create_custom_mapping` uses `m_get_sub_section(sub_section, -1)`), which
-  would map every MC run to the same curve; the `.h5` still carries the
-  curves under `/thermal_MC_<n>/<column>` as raw data. The intrinsic
+- The full temperature-dependent curves are exported as FLAT value-linked
+  quantities — one `MC_<n>_<column>` array quantity per
+  `UppASD/MC_*/thermal.csv` (mammos csv v3) column (`T, Ms, Js, E, Cv, chi,
+  U_L`; extra csv columns are added dynamically), each with its own
+  `m_annotations.hdf5.path: /thermal_MC_<n>/<column>` and a `mammos_entities`
+  record (ontology label/IRI/description from the csv header). Nothing is
+  inline. A repeating subsection with a shared hdf5 path does NOT work: NOMAD
+  fills only the *last* repeating instance server-side (`create_custom_mapping`
+  uses `m_get_sub_section(sub_section, -1)`), which would map every MC run to
+  the same curve (tested with `example_hdf5_repeating_link/`). The intrinsic
   properties stay grouped under the entry description ("Intrinsic magnetic
   properties computed with RSPt and UppASD." from `intrinsic_properties.yaml`).
 - With `--cif on` (run section embedded), `chemical_formula` is omitted and
@@ -128,12 +128,12 @@ MaMMoS-project/to-nomad (branch `feature/subcollection-subsections`):
   quantity whose value ends in `.h5` as `<upload>/raw/<value>`; without the
   declared quantity the value is dropped at parse time and nothing is
   mapped, which showed up as "no value" for all h5-linked quantities).
-  Quantities present in the h5 `results` group (`Js`, `Ku`, `Tc`, `Ms`; old
-  layout: `Js_0`, `K1_300`, `Js_300`) get `m_annotations.hdf5.path:
-  /results/<name>` and no inline value — the server-side `HDF5Normalizer`
-  fills them from the uploaded h5 (same mechanism as to-nomad's
-  `hdf_reference_mode`). Quantities not in the h5 (e.g. `Js_300` for new
-  datasets) are written inline.
+  Quantities present in the h5 (`/intrinsic_properties/{Js,Ku,Tc,Ms}` and
+  `/thermal_MC_<n>/<column>`; old layout: `/results/{Js_0,K1_300,...}`) get
+  `m_annotations.hdf5.path` and no inline value — the server-side
+  `HDF5Normalizer` fills them from the uploaded h5 (same mechanism as
+  to-nomad's `hdf_reference_mode`). Quantities not in the h5 (e.g. `Js_300`
+  for new datasets) are left out entirely.
 
 ## Data source (old structure, legacy)
 
