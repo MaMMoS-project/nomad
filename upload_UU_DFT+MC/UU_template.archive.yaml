@@ -43,16 +43,13 @@ definitions:
           type: str
           description: "Name of the uploaded .h5 file in the same upload (raw/); the HDF5Normalizer base section opens it and fills quantities annotated with m_annotations.hdf5.path"
         # Quantity names/units follow the mammos-entity names as-is
-        # (Js, Ku, Tc, Ms from intrinsic_properties.yaml); Js_300 is the
-        # Js curve interpolated at 300 K from UppASD/MC_1/thermal.csv.
-        # Descriptions with ontology label/IRI are filled at runtime from
-        # the mammos files / mammos-entity; quantities present in the .h5
-        # get m_annotations.hdf5.path and no inline value.
+        # (Js, Ku, Tc, Ms from intrinsic_properties.yaml). Descriptions
+        # with ontology label/IRI are filled at runtime from the mammos
+        # files / mammos-entity; quantities present in the .h5 get
+        # m_annotations.hdf5.path and no inline value. Temperature-dependent
+        # curves are added by the runner as flat 'MC_<n>_<column>' quantities,
+        # each value-linked to /thermal_MC_<n>/<column> in the .h5.
         Js:
-          type: np.float32
-          unit: T
-          defaultDisplayUnit: "T"
-        Js_300:
           type: np.float32
           unit: T
           defaultDisplayUnit: "T"
@@ -80,38 +77,6 @@ definitions:
               ontology_iri: {type: str}
               unit: {type: str}
               description: {type: str}
-        # One repeating subsection per UppASD/MC_*/thermal.csv (mammos csv v3):
-        # the temperature-dependent quantities ('Temperature-dependent
-        # quantities computed with UppASD'). The arrays are written inline
-        # (an hdf5.path annotation on the shared quantity definition would
-        # fill only the last repeating instance, see runner comment); the h5
-        # still carries them under /thermal_MC_<n>/<column> as raw data.
-        # The runner extends the quantity list with any extra csv columns.
-        thermal_properties:
-          repeats: true
-          section:
-            quantities:
-              name: {type: str}
-              description: {type: str}
-              T: {type: np.float32, shape: ['*'], unit: K, defaultDisplayUnit: "K"}
-              Ms: {type: np.float32, shape: ['*'], unit: kA/m, defaultDisplayUnit: "kA/m"}
-              Js: {type: np.float32, shape: ['*'], unit: T, defaultDisplayUnit: "T"}
-              E: {type: np.float32, shape: ['*'], unit: eV, defaultDisplayUnit: "eV"}
-              Cv: {type: np.float32, shape: ['*'], unit: eV/K, defaultDisplayUnit: "eV/K"}
-              chi: {type: np.float32, shape: ['*']}
-              U_L: {type: np.float32, shape: ['*']}
-            sub_sections:
-              mammos_entities:
-                repeats: true
-                section:
-                  quantities:
-                    name: {type: str}
-                    value_key: {type: str}
-                    source_type: {type: str}
-                    ontology_label: {type: str}
-                    ontology_iri: {type: str}
-                    unit: {type: str}
-                    description: {type: str}
 data:
   m_def: Simulation_data_from_UU
   chemical_formula: $chemical_formula$
@@ -126,7 +91,6 @@ data:
   description: "Data for atomistic and spin-dynamics calculations done within the project MaMMoS at Uppsala University.\nA juypter-notebook showing how to handle the data can be found next to the raw data. \n\nAdditional information on the datasets and corresponding MODA diagrams can be found on https://mammos-project.github.io/resources.html ."
 
   Js: $Js$
-  Js_300: $Js_300$
   Ku: $Ku$
   Tc: $Tc$
   Ms: $Ms$

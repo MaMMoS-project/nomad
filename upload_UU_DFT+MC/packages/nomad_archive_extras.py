@@ -47,7 +47,6 @@ def ontology_description(ontology_label="", ontology_iri="", extra=""):
 # layout stored them in /results/ (Js/Ku/Tc/Ms or Js_0/K1_300/Js_300).
 H5_RESULT_ALIASES = {
     "Js": ["/intrinsic_properties/Js", "/results/Js", "/results/Js_0"],
-    "Js_300": ["/results/Js_300"],
     "Ku": ["/intrinsic_properties/Ku", "/results/Ku", "/results/K1_300"],
     "Tc": ["/intrinsic_properties/Tc", "/results/Tc"],
     "Ms": ["/intrinsic_properties/Ms", "/results/Ms"],
@@ -246,9 +245,9 @@ def _ontology_info(entity):
     }
 
 
-def records_for_computed(js_0, js_300, ku_mj):
+def records_for_computed(js_0, ku_mj):
     """Build ``mammos_entities`` records for the old-layout pipeline, where
-    Js/Js_300/Ku are computed from raw output files. Ontology metadata
+    Js/Ku are computed from raw output files. Ontology metadata
     is taken from mammos_entity (MaMMoS/EMMO magnetic-materials ontology).
     ku_mj is the anisotropy constant in MJ/m^3 (template unit of Ku).
     """
@@ -257,7 +256,6 @@ def records_for_computed(js_0, js_300, ku_mj):
     records = []
     for name, entity, unit in [
         ("Js", me.Js(js_0 if js_0 is not None else 0.0, "T"), "T"),
-        ("Js_300", me.Js(js_300 if js_300 is not None else 0.0, "T"), "T"),
         ("Ku", me.Ku(ku_mj if ku_mj is not None else 0.0, "MJ/m3"), "MJ/m3"),
     ]:
         info = _ontology_info(entity)

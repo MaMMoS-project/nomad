@@ -141,21 +141,13 @@ def main():
         ku = props.get("Ku", {}).get("value")  # MJ/m^3
         tc = props.get("Tc", {}).get("value")
         ms = props.get("Ms", {}).get("value")
-        # Js at 300 K from the MC thermal curve, if available
-        thermal_csv = os.path.join(subfolder_path, "UppASD", "MC_1", "thermal.csv")
-        js_300 = js
-        if os.path.isfile(thermal_csv):
-            thermal_df, _ = dtf.read_thermal_csv(thermal_csv)
-            if "Js" in thermal_df.columns:
-                js_300 = dtf.interpolate_thermal_property(thermal_df, "Js", 300.0)
         print(
             f"From intrinsic_properties.yaml: Js={js} T, Ms={ms} kA/m, "
             f"Ku={ku} MJ/m^3, Tc={tc} K"
         )
-        print(f"Js at 300 K (interpolated from thermal.csv): {js_300} T")
     else:
         # Old GS/Jij/MC layout: compute the values from the raw output files.
-        A_0, A_300, K_300, Js_300, Js_0 = dtf.compute_exchange_and_anisotropy_constants(
+        A_0, A_300, K_300, _js_300, Js_0 = dtf.compute_exchange_and_anisotropy_constants(
             os.path.join(subfolder_path, "MC"),
             dtf.find_line_val_dict(
                 os.path.join(subfolder_path, "GS/x/out_last"),
@@ -223,7 +215,7 @@ def main():
     # the HDF5Normalizer server-side) and get no inline value here.
     data["data_file"] = os.path.basename(h5_file)
     h5_map = nae.h5_results_map(h5_file)
-    for q, val in {"Js": js, "Js_300": js_300, "Ku": ku, "Tc": tc, "Ms": ms}.items():
+    for q, val in {"Js": js, "Ku": ku, "Tc": tc, "Ms": ms}.items():
         if q in h5_map:
             quantities[q]["m_annotations"] = {"hdf5": {"path": h5_map[q]}}
             data.pop(q, None)
@@ -232,7 +224,7 @@ def main():
     if props is not None:
         data["mammos_entities"] = nae.mammos_entity_records(props)
     else:
-        data["mammos_entities"] = nae.records_for_computed(js, js_300, ku)
+        data["mammos_entities"] = nae.records_for_computed(js, ku)
 
     # Fill quantity descriptions and the entry description from the mammos
     # files / ontology (not hardcoded in the template).
@@ -244,13 +236,6 @@ def main():
                 entry.get("ontology_iri") or "",
                 entry.get("description") or "",
             )
-        js_entry = props.get("Js", {})
-        quantities["Js_300"]["description"] = nae.ontology_description(
-            js_entry.get("ontology_label") or "",
-            js_entry.get("ontology_iri") or "",
-            "Spontaneous magnetic polarization at 300 K "
-            "(interpolated from UppASD/MC_1/thermal.csv)",
-        )
         yaml_desc = nae.mammos_yaml_description(intrinsic_file)
         if yaml_desc:
             data["description"] = f"{data.get('description') or ''}\n{yaml_desc}".strip()
@@ -261,47 +246,42 @@ def main():
                     r["ontology_label"], r["ontology_iri"], r["description"]
                 )
 
-    # Temperature-dependent curves: one repeating 'thermal_properties'
-    # subsection per UppASD/MC_*/thermal.csv (new uppsala-data layout), grouped
-    # under the csv header comment ('Temperature-dependent quantities computed
-    # with UppASD'). The arrays are written INLINE (not h5-linked): the hdf5
-    # annotation path lives on the shared quantity definition and
-    # create_custom_mapping() fills only the LAST repeating instance
-    # (m_get_sub_section(sub_section, -1)), so with several MC_* runs a single
-    # path would map every entry to the same curve. The h5 still carries the
-    # curves under /thermal_MC_<n>/<column> as raw data.
-    thermal_sections = []
+    # Temperature-dependent curves as FLAT value-linked quantities: one
+    # quantity 'MC_<n>_<column>' per UppASD/MC_*/thermal.csv column, each
+    # with its own m_annotations.hdf5.path (/thermal_MC_<n>/<column>), so
+    # every run's curve is filled from the h5 independently and no values
+    # are duplicated inline. A repeating subsection with a shared hdf5 path
+    # does NOT work: create_custom_mapping() fills only the LAST repeating
+    # instance (m_get_sub_section(sub_section, -1)), so with several MC_*
+    # runs a single path would map every instance to the same curve
+    # (verified with example_hdf5_repeating_link/).
     uppasd_dir = os.path.join(subfolder_path, "UppASD")
     if os.path.isdir(uppasd_dir):
-        tp_def = doc["definitions"]["sections"]["Simulation_data_from_UU"][
-            "sub_sections"
-        ]["thermal_properties"]["section"]
         for mc in sorted(os.listdir(uppasd_dir)):
             csv_path = os.path.join(uppasd_dir, mc, "thermal.csv")
             if not (mc.startswith("MC_") and os.path.isfile(csv_path)):
                 continue
-            thermal_df, tmeta = dtf.read_thermal_csv(csv_path)
-            sec = {
-                "name": mc,
-                "description": tmeta.get("comment") or "",
-                "mammos_entities": [],
-            }
+            _thermal_df, tmeta = dtf.read_thermal_csv(csv_path)
             for col in tmeta["columns"]:
+                qname = f"{mc}_{col}"
                 unit = tmeta["units"].get(col) or ""
-                q_def = tp_def["quantities"].setdefault(
-                    col, {"type": "np.float32", "shape": ["*"]}
-                )
-                if unit and "unit" not in q_def:
-                    q_def["unit"] = unit
-                    q_def["defaultDisplayUnit"] = unit
                 label = tmeta["ontology_labels"].get(col, "")
                 iri = tmeta["ontology_iris"].get(col, "")
                 desc = tmeta["descriptions"].get(col, "")
-                q_def["description"] = nae.ontology_description(label, iri, desc)
-                sec["mammos_entities"].append(
+                q_def = {
+                    "type": "np.float32",
+                    "shape": ["*"],
+                    "m_annotations": {"hdf5": {"path": f"/thermal_{mc}/{col}"}},
+                    "description": nae.ontology_description(label, iri, desc),
+                }
+                if unit:
+                    q_def["unit"] = unit
+                    q_def["defaultDisplayUnit"] = unit
+                quantities[qname] = q_def
+                data.setdefault("mammos_entities", []).append(
                     {
-                        "name": col,
-                        "value_key": col,
+                        "name": qname,
+                        "value_key": qname,
                         "source_type": "Entity",
                         "ontology_label": label,
                         "ontology_iri": iri,
@@ -309,10 +289,6 @@ def main():
                         "description": desc,
                     }
                 )
-                sec[col] = [float(v) for v in thermal_df[col].to_numpy()]
-            thermal_sections.append(sec)
-    if thermal_sections:
-        data["thermal_properties"] = thermal_sections
 
     # Embed the crystal structure as an inline top-level run section (parsed
     # locally with ASE), so NOMAD shows a 3-D structure preview in the entry
@@ -334,7 +310,7 @@ def main():
         yaml.safe_dump(doc, f, sort_keys=False, allow_unicode=True)
     print(f"Created {yaml_file}")
     print(
-        f"Js: {rnd(js)} T, Js_300: {rnd(js_300)} T, Ku: {rnd(ku)} MJ/m^3, "
+        f"Js: {rnd(js)} T, Ku: {rnd(ku)} MJ/m^3, "
         f"Tc: {rnd(tc)} K, Ms: {rnd(ms)} kA/m"
     )
 
