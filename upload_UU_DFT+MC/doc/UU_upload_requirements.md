@@ -58,20 +58,25 @@ Checked against: official upload `UU_data_2026` (`0soXVx2wRO-d2km1nWLQHA`,
    description labels the intrinsics ("Intrinsic magnetic properties computed
    with RSPt and UppASD"); `mammos_entities` lists ontology label/IRI/unit for
    every quantity (intrinsic and thermal, named `MC_<n>_<column>`).
-6. Plots (working, verified 2026-12-09 locally and server-side in UU_data_test):
+6. Plots (working, verified 2026-12-10 locally and server-side in UU_data_test):
    the TOP-LEVEL section carries the `PlotSection` base section listed BEFORE
-   `HDF5Normalizer`, plus one `plotly_express` annotation per MC run
-   (method "line", x `#thermal_MC_<n>/T`, main trace y `#thermal_MC_<n>/Js`,
-   one trace per remaining column, axis titles with units; the `data:` part
-   instantiates each `thermal_MC_<n>: {}` as in the to-nomad
+   `HDF5Normalizer`, plus ONE `plotly_express` annotation PER VARIABLE per MC
+   run — one figure per column, never all columns in one figure, because a
+   shared y-axis would mislabel every trace except one (e.g. an Ms curve under
+   a "Js (T)" legend). Each annotation: method "line", x `#thermal_MC_<n>/T`,
+   y `#thermal_MC_<n>/<col>`, title `MC_<n> — <col> vs T`, xaxis "T (K)",
+   yaxis "<col> (<unit>)", `open: true` only on the first figure of a run; the
+   `data:` part instantiates each `thermal_MC_<n>: {}` as in the to-nomad
    advanced_curves example). Ordering is essential: `PlotSection.normalize`
    must run after the h5 fill — within one section the base-class chain runs
    via super() and the fill happens at the END of HDF5Normalizer.normalize, so
    PlotSection before HDF5Normalizer in base_sections gives figures with real
    data; a PlotSection on a SUB-section always runs before the parent fill
    (children normalize first) and yields empty traces. Server-side result for
-   Co3Mn2Ge: 3 figures, 6 traces each, correct curves. For plots inside the
-   raw h5 (H5view) see example_nexus/ (per-column NXdata groups).
+   Co3Mn2Ge (upload 5GZQjwUORbWYBQrgKbXz1A): 18 figures = 3 runs x 6 variables,
+   1 trace each, 17 real data points each, per-variable y-axis labels. For
+   plots inside the raw h5 (H5view) see example_nexus/ (per-column NXdata
+   groups).
 6. `elements` is a comma-separated string ("Al, C, Fe"), never a list
    (nomad-lab 2.0.1 crashes on a list and fills nothing).
 7. `name` = `UU-DFT+MC-<name>`, `short_name` = `UU-<name>`,

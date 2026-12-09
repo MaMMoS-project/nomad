@@ -388,38 +388,35 @@ def process_dataset(subfolder, datasets_dir=None, cif="off", validate=False, mak
             # Instantiate the sub-section in data: (as in the to-nomad
             # advanced_curves example) so the 2.0 UI creates the card.
             data[f"thermal_{mc}"] = {}
-            # One plot per run, declared on the TOP-LEVEL section (PlotSection
-            # is listed before HDF5Normalizer there, so figures are computed
-            # AFTER the h5 fill; references point into the sub-section as
-            # '#thermal_<mc>/<col>'). All columns vs T per run, method "line"
-            # and axis titles like the to-nomad example.
+            # One plot PER VARIABLE per run, declared on the TOP-LEVEL section
+            # (PlotSection is listed before HDF5Normalizer there, so figures
+            # are computed AFTER the h5 fill; references point into the
+            # sub-section as '#thermal_<mc>/<col>'). Each figure has a single
+            # y quantity, so its y-axis label names that quantity and unit —
+            # plotting all columns into one figure would mislabel the shared
+            # y-axis (e.g. "Js (T)" for an Ms trace).
             cols = list(tmeta["columns"])
-            y_main = "Js" if "Js" in cols else next(c for c in cols if c != "T")
-            y_unit = tmeta["units"].get(y_main) or ""
-            plot_annotations.append(
-                {
-                    "method": "line",
-                    "x": f"#thermal_{mc}/T",
-                    "y": f"#thermal_{mc}/{y_main}",
-                    "label": f"{mc}: quantities vs T",
-                    "open": True,
-                    "layout": {
-                        "title": {"text": f"{mc} — temperature-dependent quantities"},
-                        "xaxis": {"title": {"text": "T (K)"}},
-                        "yaxis": {"title": {"text": f"{y_main} ({y_unit})" if y_unit else y_main}},
-                    },
-                    "traces": [
-                        {
-                            "method": "line",
-                            "x": f"#thermal_{mc}/T",
-                            "y": f"#thermal_{mc}/{c}",
-                            "title": c,
-                        }
-                        for c in cols
-                        if c not in ("T", y_main)
-                    ],
-                }
-            )
+            plot_cols = [c for c in cols if c != "T"]
+            for i, col in enumerate(plot_cols):
+                col_unit = tmeta["units"].get(col) or ""
+                plot_annotations.append(
+                    {
+                        "method": "line",
+                        "x": f"#thermal_{mc}/T",
+                        "y": f"#thermal_{mc}/{col}",
+                        "label": f"{mc}: {col} vs T",
+                        "open": i == 0,
+                        "layout": {
+                            "title": {"text": f"{mc} — {col} vs T"},
+                            "xaxis": {"title": {"text": "T (K)"}},
+                            "yaxis": {
+                                "title": {
+                                    "text": f"{col} ({col_unit})" if col_unit else col
+                                }
+                            },
+                        },
+                    }
+                )
             for col in cols:
                 unit = tmeta["units"].get(col) or ""
                 label = tmeta["ontology_labels"].get(col, "")
