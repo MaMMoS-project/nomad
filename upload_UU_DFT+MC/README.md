@@ -270,7 +270,9 @@ print(api.put('uploads/<PROJECT_ID>/raw/', files=files, auth=api.Auth()).status_
 
 For the full dataset upload use the retry-robust helper (gitignored, local-only)
 `local_tools/upload_uu_datasets_with_retries.py`, which uploads extras
-(`README.md`, notebook, `packages/`), then all `<name>.h5`, then re-PUTs all
+(`README.md`, notebook, `packages/`), then all `<name>.h5`, then all
+`<name>_structure.cif` (each dataset's crystal structure, taken from
+`<name>/structure.cif` and named like in the zip), then re-PUTs all
 `<name>.archive.yaml` (each yaml PUT triggers its own processing run, because
 processing is incremental per changed mainfile). It retries dropped transfers
 (the backend can 504 on slow links; PUT is idempotent), waits while the project
@@ -288,7 +290,7 @@ cd upload_UU_DFT+MC
 Parameters (defaults): `--project-id 5GZQjwUORbWYBQrgKbXz1A` (test project),
 `--data-dir ./uppsala-data/data`, `--nomad-url https://nomad-lab.eu/backend/api`,
 `--token-file ~/.config/to-nomad/token` (or env `NOMAD_CLIENT_ACCESS_TOKEN`),
-`--group all|extras,h5,yaml`, `--only <names>`, `--max-retries 5`,
+`--group all|extras,h5,yaml,cif`, `--only <names>`, `--max-retries 5`,
 `--poll-interval 10`, `--idle-timeout 1800`, `--check-hash`, `--verify-only`,
 `--dry-run`. Full reference in the script's docstring.
 

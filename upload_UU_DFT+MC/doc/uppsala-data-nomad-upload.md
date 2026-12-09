@@ -136,7 +136,15 @@ local) for the cif-intent discussion.
   (server derives the material from the run section).
 - Independently of `--cif`, the `.cif` is **always** shipped in the zip when
   present: as `<name>_structure.cif` at the zip root and under
-  `raw_datasets/<name>/structure.cif` (raw data / provenance). `--cif` only
+  `raw_datasets/<name>/structure.cif` (raw data / provenance). In addition,
+  BOTH upload scripts PUT it as a plain raw file next to the dataset's
+  `.h5`/`.archive.yaml`, so it is downloadable per upload even though the zip
+  itself is never uploaded: `local_tools/upload_uu_datasets_with_retries.py`
+  has a `cif` group (part of `--group all`, remote name `<name>_structure.cif`
+  taken from `<data_dir>/<name>/structure.cif`), and
+  `local_tools/upload_to_nomad.py` auto-appends `<name>_structure.cif` for
+  every given `<name>.h5` / `<name>.archive.yaml`
+  (`expand_with_structure_cifs`). `--cif` only
   changes the `.archive.yaml`. With the run section embedded,
   `chemical_formula` MUST be omitted — otherwise the server-side
   ResultsNormalizer fails with "Could not populate compositional data as
