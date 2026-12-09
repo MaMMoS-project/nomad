@@ -374,6 +374,7 @@ def process_dataset(subfolder, datasets_dir=None, cif="off", validate=False, mak
     # sub-sections have exactly one instance, so each run's card is filled
     # from its own h5 path.
     uppasd_dir = os.path.join(subfolder_path, "UppASD")
+    plot_annotations = []
     if os.path.isdir(uppasd_dir):
         for mc in sorted(os.listdir(uppasd_dir)):
             csv_path = os.path.join(uppasd_dir, mc, "thermal.csv")
@@ -384,7 +385,42 @@ def process_dataset(subfolder, datasets_dir=None, cif="off", validate=False, mak
                 f"thermal_{mc}", {"repeats": False, "section": {"quantities": {}}}
             )
             slot_quantities = slot["section"]["quantities"]
-            for col in tmeta["columns"]:
+            # Instantiate the sub-section in data: (as in the to-nomad
+            # advanced_curves example) so the 2.0 UI creates the card.
+            data[f"thermal_{mc}"] = {}
+            # One plot per run, declared on the TOP-LEVEL section (PlotSection
+            # is listed before HDF5Normalizer there, so figures are computed
+            # AFTER the h5 fill; references point into the sub-section as
+            # '#thermal_<mc>/<col>'). All columns vs T per run, method "line"
+            # and axis titles like the to-nomad example.
+            cols = list(tmeta["columns"])
+            y_main = "Js" if "Js" in cols else next(c for c in cols if c != "T")
+            y_unit = tmeta["units"].get(y_main) or ""
+            plot_annotations.append(
+                {
+                    "method": "line",
+                    "x": f"#thermal_{mc}/T",
+                    "y": f"#thermal_{mc}/{y_main}",
+                    "label": f"{mc}: quantities vs T",
+                    "open": True,
+                    "layout": {
+                        "title": {"text": f"{mc} — temperature-dependent quantities"},
+                        "xaxis": {"title": {"text": "T (K)"}},
+                        "yaxis": {"title": {"text": f"{y_main} ({y_unit})" if y_unit else y_main}},
+                    },
+                    "traces": [
+                        {
+                            "method": "line",
+                            "x": f"#thermal_{mc}/T",
+                            "y": f"#thermal_{mc}/{c}",
+                            "title": c,
+                        }
+                        for c in cols
+                        if c not in ("T", y_main)
+                    ],
+                }
+            )
+            for col in cols:
                 unit = tmeta["units"].get(col) or ""
                 label = tmeta["ontology_labels"].get(col, "")
                 iri = tmeta["ontology_iris"].get(col, "")
@@ -410,6 +446,11 @@ def process_dataset(subfolder, datasets_dir=None, cif="off", validate=False, mak
                         "description": desc,
                     }
                 )
+
+    if plot_annotations:
+        doc["definitions"]["sections"]["Simulation_data_from_UU"]["m_annotations"] = {
+            "plotly_express": plot_annotations
+        }
 
     # Embed the crystal structure as an inline top-level run section (parsed
     # locally with ASE), so NOMAD shows a 3-D structure preview in the entry

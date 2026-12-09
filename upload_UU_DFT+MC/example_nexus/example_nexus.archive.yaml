@@ -1,0 +1,33 @@
+definitions:
+  name: Example for NXdata in h5 (H5view plots)
+  sections:
+    ExampleNexus:
+      base_sections:
+        - nomad.datamodel.data.EntryData
+        - nomad.datamodel.metainfo.basesections.HDF5Normalizer
+      quantities:
+        data_file: {type: str}
+      sub_sections:
+        intrinsic_properties:
+          repeats: false
+          section:
+            quantities:
+              Tc:
+                type: np.float32
+                unit: K
+                m_annotations: {hdf5: {path: /intrinsic_properties/Tc}}
+        thermal_MC_1:
+          repeats: false
+          section:
+            quantities:
+              T: {type: np.float32, shape: ['*'], unit: K, m_annotations: {hdf5: {path: /thermal_MC_1/T}}}
+              Js: {type: np.float32, shape: ['*'], unit: T, m_annotations: {hdf5: {path: /thermal_MC_1/Js}}}
+        thermal_MC_2:
+          repeats: false
+          section:
+            quantities:
+              T: {type: np.float32, shape: ['*'], unit: K, m_annotations: {hdf5: {path: /thermal_MC_2/T}}}
+              Js: {type: np.float32, shape: ['*'], unit: T, m_annotations: {hdf5: {path: /thermal_MC_2/Js}}}
+data:
+  m_def: ExampleNexus
+  data_file: example_nexus.h5

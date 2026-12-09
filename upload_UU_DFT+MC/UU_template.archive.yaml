@@ -10,9 +10,16 @@ definitions:
       # editable input fields in the NOMAD 2.0 UI (accepted, matches the
       # initial datasets). HDF5Normalizer links the quantities annotated with
       # m_annotations.hdf5.path to datasets in the uploaded .h5 (data_file).
+      # ORDER MATTERS: PlotSection must come BEFORE HDF5Normalizer — within one
+      # section.normalize() the base-class chain runs via super(), and the h5
+      # fill happens at the END of HDF5Normalizer.normalize, so PlotSection must
+      # be earlier in the chain to see the filled values when it computes
+      # figures (verified locally 2026-12-09). Plot annotations reference the
+      # sub-section quantities as '#thermal_MC_<n>/<column>'.
       base_sections:
         - 'nomad.datamodel.metainfo.eln.Chemical'
         - 'nomad.datamodel.data.EntryData'
+        - 'nomad.datamodel.metainfo.plot.PlotSection'
         - 'nomad.datamodel.metainfo.basesections.HDF5Normalizer'
       quantities:
         name:
