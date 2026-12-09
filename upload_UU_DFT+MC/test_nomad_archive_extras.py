@@ -101,7 +101,7 @@ class TestH5ResultsMap(unittest.TestCase):
                     f.create_dataset(f"results/{k}", data=1.0)
             m = h5_results_map(h5)
         self.assertEqual(m["Js"], "/results/Js_0")
-        self.assertEqual(m["Js_300"], "/results/Js_300")
+        self.assertNotIn("Js_300", m)
         self.assertEqual(m["Ku"], "/results/K1_300")
         self.assertNotIn("Tc", m)
 
@@ -141,9 +141,9 @@ class TestMammosEntityRecords(unittest.TestCase):
         self.assertEqual(by_name["Js"]["value_key"], "Js")
 
     def test_records_for_computed(self):
-        records = records_for_computed(2.0, 1.8, 3.2)  # ku in MJ/m^3
+        records = records_for_computed(2.0, 3.2)  # ku in MJ/m^3
         by_key = {r["value_key"]: r for r in records}
-        self.assertEqual(set(by_key), {"Js", "Js_300", "Ku"})
+        self.assertEqual(set(by_key), {"Js", "Ku"})
         self.assertEqual(
             by_key["Js"]["ontology_label"], "SpontaneousMagneticPolarization"
         )
