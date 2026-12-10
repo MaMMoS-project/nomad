@@ -322,6 +322,13 @@ def process_dataset(subfolder, datasets_dir=None, cif="off", validate=False, mak
             print(f"Warning: could not derive elements from '{formula}': {e}")
     data["name"] = f"UU-DFT+MC-{subfolder}"
     data["short_name"] = f"UU-{subfolder}"
+    # UU-relevant classification tags only (mapped to results.eln.tags by
+    # ElnBaseSection.normalize, searchable in the NOMAD 2.0 Entries app).
+    # Scalar comma-separated string, NOT a list: nomad-lab 2.0.1 crashes on
+    # list-valued quantities in this section (HDF5Normalizer re.match and
+    # apply_archive_metadata `if not values`), which would abort the whole
+    # section normalize.
+    data["tags"] = "MaMMoS, DFT, RSPt, UppASD, Monte Carlo, spin dynamics"
     sub_sections = doc["definitions"]["sections"]["Simulation_data_from_UU"]["sub_sections"]
     intr_quantities = sub_sections["intrinsic_properties"]["section"]["quantities"]
 
@@ -455,7 +462,9 @@ def process_dataset(subfolder, datasets_dir=None, cif="off", validate=False, mak
     # The .cif itself is shipped in the zip as raw data (see below).
     if use_cif:
         doc["run"] = [nae.structure_run_section(cif_path)]
-        doc["metadata"] = {"domain": "dft"}
+        # Do not clobber the template's metadata block (comment/references):
+        # only ensure the domain hint is set.
+        doc.setdefault("metadata", {})["domain"] = "dft"
         # Do NOT keep chemical_formula together with the inline run section:
         # the Chemical base section would derive `elements` from the formula,
         # colliding with the system-derived composition of the run section

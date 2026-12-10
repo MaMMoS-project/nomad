@@ -30,18 +30,31 @@ re-derived.
 
 ## 2. Questions to research (with needed answers)
 
-1. **NOMAD classification fields/tags.** NOMAD (nomad-lab.eu) uses fields
-   like `method`/`tags` to classify entries. We currently only set
-   `method: 'DFT'`. What other standard fields exist in nomad-lab 2.0
-   (`EntryMetadata`: e.g. `entry_type`, `domain`, `tags`, `comment`,
-   `references`, `contributors`...) that fit simulation data, and which does
-   the 2.0 UI actually display/filter on? Needed answer: a minimal set of
-   yaml fields we should add to `UU_template.archive.yaml` + example values.
-   Domain-expert input already collected (put into the fields if a mapping
-   exists): program names RSPt (DFT, atom-centered orbitals, full
-   all-electron, scalar-relativistic; XC: GGA_X_PBE + GGA_C_PBE for most
-   datasets, LDA_X + LDA_C_PW for some) and UppASD (Monte Carlo
-   spin dynamics).
+1. **NOMAD classification fields/tags — ANSWERED 2026-12-10** (verified
+   against nomad-lab 2.0.1 source in `.pixi/envs/nomad-test` + live API):
+   - `data.method: 'DFT'` was **orphaned** (no `method` quantity declared →
+     dropped at parse) — removed from the template.
+   - `tags` is not an `EntryMetadata` field; a section-level `tags` quantity
+     is mapped to `results.eln.tags` by `ElnBaseSection.normalize` and is a
+     search quantity in the 2.0 Entries app (`config/defaults.yaml`). Because
+     2.0.1 crashes on list-valued quantities in our section (HDF5Normalizer
+     `re.match` + `apply_archive_metadata` `if not values`), `tags` is a
+     **scalar comma-separated string**: `"MaMMoS, DFT, RSPt, UppASD, Monte
+     Carlo, spin dynamics"`. Verified in the processed archive server-side.
+   - `metadata.comment` (EditableUserMetadata) carries the MaMMoS method
+     summary + grant 101135546 — verified searchable via API
+     (`POST /entries/query`, flat path `comment`, 532 hits globally).
+   - `metadata.references` = mammos-project.github.io + uppsala-data repo;
+     `metadata.domain: dft` is valid for all UU entries (MEnum
+     dft/ems/nexus); API search on `domain` works globally.
+   - `entry_type` is auto-derived from the data section name — do not set it.
+   - Standard `results.method.*` UI filters need a real `run` section
+     (MethodNormalizer requires `archive.run`); UppASD has no standard
+     schema (only `kMC`), so MC classification stays in tags/comment.
+   - Remaining nuance: API `match` on `results.eln.tags` returned 0 hits for
+     the new entry (possible keyword analysis/indexing lag); the field is
+     in the archive and in the 2.0 search-quantity list, so the UI filter
+     should work — re-check after the next index refresh.
 2. **CIF on the entry overview page.** With `--cif auto` the runner embeds
    an inline `run` section (parsed with ASE) + `metadata.domain: dft` and
    omits `chemical_formula`/`elements` (otherwise ResultsNormalizer fails

@@ -49,6 +49,22 @@ definitions:
         data_file:
           type: str
           description: "Name of the uploaded .h5 file in the same upload (raw/); the HDF5Normalizer base section opens it and fills quantities annotated with m_annotations.hdf5.path"
+        # Searchable classification tags: ElnBaseSection.normalize() maps a
+        # section-level `tags` quantity to results.eln.tags (searchable in the
+        # NOMAD 2.0 Entries app; verified against nomad-lab 2.0.1
+        # datamodel/metainfo/eln/__init__.py + config/defaults.yaml).
+        tags:
+          # SCALAR string on purpose (comma-separated): nomad-lab 2.0.1
+          # crashes on list-valued quantities in this section twice —
+          # HDF5Normalizer.normalize() runs re.match() on every str-typed
+          # value ("expected string or bytes-like object, got 'list'") and
+          # EntryMetadata.apply_archive_metadata/add_text_search_keywords
+          # does `if not values:` on array values. A list here aborts the
+          # section normalize / text indexing. ElnBaseSection.normalize()
+          # maps this scalar to results.eln.tags (searchable in the 2.0
+          # Entries app).
+          type: str
+          description: "Searchable classification tags for this dataset, comma-separated (mapped to results.eln.tags)"
       sub_sections:
         # Grouping for the NOMAD Data tab: intrinsic values in their own
         # NON-REPEATING 'intrinsic_properties' sub-section; the runner adds
@@ -109,6 +125,15 @@ definitions:
               ontology_iri: {type: str}
               unit: {type: str}
               description: {type: str}
+# Top-level metadata block (NOMAD-managed EntryMetadata; comment/references
+# are EditableUserMetadata, domain is MEnum('dft','ems','nexus') — settable
+# from the archive yaml, verified against nomad-lab 2.0.1 datamodel.py).
+metadata:
+  domain: dft
+  comment: "RSPt DFT + UppASD Monte Carlo spin dynamics, computed at Uppsala University within the EU Horizon Europe project MaMMoS (grant agreement No 101135546). Source data: github.com/MaMMoS-project/uppsala-data"
+  references:
+    - 'https://mammos-project.github.io/'
+    - 'https://github.com/MaMMoS-project/uppsala-data'
 data:
   m_def: Simulation_data_from_UU
   chemical_formula: $chemical_formula$
@@ -116,7 +141,10 @@ data:
   institute: 'Uppsala University, Department of Physics and Astronomy; Materials Theory'
   lab_id: 'Uppsala_University'
   owner: 'Heike Herper, Mohammad Nur Hassan, Alena Vishina'
-  method: 'DFT'
+  # NOTE: a previous `method: 'DFT'` here was orphaned (no `method` quantity is
+  # declared in the section, so the value is dropped at parse time) — removed
+  # 2026-12-10; classification goes through `tags`.
+  tags: $tags$
   name: $name$
   short_name: $short_name$
 
