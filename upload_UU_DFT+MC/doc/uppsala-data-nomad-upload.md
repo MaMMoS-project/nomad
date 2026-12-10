@@ -4,6 +4,15 @@ Notes collected while adapting `upload_UU_DFT+MC` to the new uppsala-data
 layout. See `README.md` for usage, `AI_cif_inclusion_intent.md` (gitignored,
 local) for the cif-intent discussion.
 
+> **Status 2026-12-09 (current):** mammos-entity 0.15.0 + uppsala-data 1.0.0
+> (37 datasets; yaml v3 / csv v4 — see "mammos-entity / uppsala-data
+> versioning" in `UU_upload_requirements.md`). Archive layout: non-repeating
+> `intrinsic_properties` + one non-repeating `thermal_MC_<n>` per run, all
+> value-linked; `Js_300` dropped; one plot figure per variable per run;
+> `<name>_structure.cif` uploaded as a raw file next to h5/yaml. Sections
+> below the next line are historical notes (2026-11/12-05 state) kept for
+> traceability — where they conflict with this block, this block wins.
+
 ## Data source and naming
 
 - Data repo: https://github.com/MaMMoS-project/uppsala-data — clone into this

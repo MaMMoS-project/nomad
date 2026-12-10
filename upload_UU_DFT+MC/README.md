@@ -124,7 +124,8 @@ MaMMoS-project/to-nomad (branch `feature/subcollection-subsections`):
   in the NOMAD 2.0 UI — accepted because this matches the initial datasets.
 - The full temperature-dependent curves are exported as value-linked
   quantities grouped in one NON-REPEATING `thermal_MC_<n>` sub-section per
-  `UppASD/MC_*/thermal.csv` (mammos csv v3) run — columns `T, Ms, Js, E, Cv,
+  `UppASD/MC_*/thermal.csv` (mammos csv v4 in uppsala-data 1.0.0; csv v3 in
+  older checkouts — both parsed) run — columns `T, Ms, Js, E, Cv,
   chi, U_L` (extra csv columns are added dynamically), each with its own
   `m_annotations.hdf5.path: /thermal_MC_<n>/<column>`, plus a `mammos_entities`
   record (named `MC_<n>_<column>`, ontology label/IRI/description from the csv
