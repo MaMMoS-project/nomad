@@ -19,7 +19,18 @@ Clone it into this project directory (the clone is gitignored):
 
 ```bash
 git clone https://github.com/MaMMoS-project/uppsala-data.git
+# or the pinned release used for the current uploads:
+git clone --depth 1 --branch 1.0.0 https://github.com/MaMMoS-project/uppsala-data.git
 ```
+
+Since 2026-12-09 the pipeline runs on **mammos-entity 0.15.0** (pixi pin
+`>=0.15,<0.16`) with **uppsala-data 1.0.0** (37 datasets; yaml v3 / csv v4
+formats — our parsers in `packages/data_tests_functions.py` accept both old
+and new layouts). mammos-entity 0.14.0 cannot read the 1.0.0 files, so the
+pin bump and the data pull must happen together. The generated h5 group and
+dataset names are unchanged by 0.15.0, so all NOMAD value links keep working.
+See `doc/UU_upload_requirements.md` ("mammos-entity / uppsala-data
+versioning") for details.
 
 The scripts default to `./uppsala-data/data` as the datasets directory. Each
 dataset subfolder there (named by a reduced chemical formula, e.g. `Fe12Co4N2`)
@@ -30,7 +41,9 @@ follows the schema in `uppsala-data/dataset-schema.yaml`:
 - `RSPt/` with `common_input/`, ground-state dirs `gs_x/`, `gs_z/` (optional
   `gs_y/`; each with `data`, `out_last`, and `hist` XOR `out_MF`), and `Jij/`
 - `UppASD/MC_1/` (optional `MC_2/`, `MC_3/` for Binder-cumulant Tc) with `jfile`,
-  `momfile`, `posfile`, `inpsd.dat`, `thermal.csv` (mammos csv v3 with ontology
+  `momfile`, `posfile`, `inpsd.dat`, `thermal.csv` (mammos csv v4 in
+  uppsala-data 1.0.0 — all metadata rows `#`-commented; csv v3 in older
+  checkouts; both are parsed) with ontology
   header; columns T, Ms, Js, E, Cv, chi, U_L), `thermal.dat`
 
 The derived files (`intrinsic_properties.yaml`, `UppASD/MC_*/thermal.csv`) in

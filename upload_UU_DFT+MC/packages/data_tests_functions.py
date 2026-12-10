@@ -39,11 +39,16 @@ def read_2_col_data(filename):
 
 def read_intrinsic_properties(file_path):
     """
-    Read an uppsala-data `intrinsic_properties.yaml` file ('mammos yaml v2').
+    Read an uppsala-data `intrinsic_properties.yaml` file ('mammos yaml v2' or v3).
+
+    v2 (mammos-entity < 0.15) uses keys 'ontology_label'/'ontology_iri';
+    v3 (mammos-entity >= 0.15, uppsala-data 1.0.0) renames them to
+    'label'/'iri' and adds 'ontology' (IRI of the containing ontology).
+    Both are accepted here.
 
     Returns a dict {quantity_name: {'value', 'unit', 'ontology_label',
-    'ontology_iri', 'description'}} for each entry in the `data` section,
-    e.g. Js (T), Ms (kA/m), Ku (MJ/m3), Tc (K).
+    'ontology_iri', 'ontology', 'description'}} for each entry in the `data`
+    section, e.g. Js (T), Ms (kA/m), Ku (MJ/m3), Tc (K).
     """
     import yaml
 
@@ -56,8 +61,9 @@ def read_intrinsic_properties(file_path):
         result[name] = {
             "value": entry.get("value"),
             "unit": entry.get("unit"),
-            "ontology_label": entry.get("ontology_label"),
-            "ontology_iri": entry.get("ontology_iri"),
+            "ontology_label": entry.get("ontology_label") or entry.get("label"),
+            "ontology_iri": entry.get("ontology_iri") or entry.get("iri"),
+            "ontology": entry.get("ontology"),
             "description": entry.get("description"),
         }
     return result
@@ -65,22 +71,30 @@ def read_intrinsic_properties(file_path):
 
 def read_thermal_csv(file_path):
     """
-    Read an uppsala-data UppASD `thermal.csv` file ('mammos csv v3').
+    Read an uppsala-data UppASD `thermal.csv` file ('mammos csv v3' or v4).
 
-    The file has a multi-row header: '#' comment lines, then an ontology-label
-    row, a description row, an ontology-IRI row, a unit row and a short-name
-    row (first cell 'T', e.g. T,Ms,Js,E,Cv,chi,U_L), followed by the data.
+    v3 (mammos-entity < 0.15): '#' comment lines, then four uncommented
+    metadata rows (ontology label, description, entity IRI, unit) and the
+    short-name row (first cell 'T', e.g. T,Ms,Js,E,Cv,chi,U_L), then data.
+
+    v4 (mammos-entity >= 0.15, uppsala-data 1.0.0): ALL metadata lines are
+    commented with '#'. The last five commented rows are the metadata rows in
+    order: ontology label, description, ontology IRI (new in v4), entity IRI,
+    unit; the short-name row and the data stay uncommented.
 
     Returns (df, meta): df is a pandas DataFrame with the short-name columns,
     meta is {'columns': [...], 'units': {...}, 'ontology_labels': {...},
-    'ontology_iris': {...}, 'descriptions': {...}, 'comment': str|None}
+    'ontology_iris': {...}, 'ontologies': {...} (v4 only), 'descriptions': {...},
+    'comment': str|None}
     keyed by short name ('comment' is the joined '# ' header comment, e.g.
-    'Temperature-dependent quantities computed with UppASD').
+    'mammos csv v4\\nTemperature-dependent quantities computed with UppASD').
     """
     import pandas as pd
 
     with open(file_path, "rt") as f:
         lines = f.read().splitlines()
+    marker = next((l for l in lines if l.startswith("# mammos csv")), "")
+    is_v4 = "v4" in marker
     body = [(i, l) for i, l in enumerate(lines) if not l.startswith("#") and l.strip()]
     header_pos = next(
         k for k, (i, l) in enumerate(body) if l.split(",")[0].strip() == "T"
@@ -88,20 +102,41 @@ def read_thermal_csv(file_path):
     header_line_idx = body[header_pos][0]
     df = pd.read_csv(file_path, skiprows=header_line_idx)
     short_names = [c.strip() for c in body[header_pos][1].split(",")]
+    comments = [
+        c
+        for c in (l.lstrip("#").strip() for l in lines if l.startswith("#"))
+        if c and set(c) != {"-"}
+    ]
     meta = {
         "columns": short_names,
         "units": {},
         "ontology_labels": {},
         "ontology_iris": {},
+        "ontologies": {},
         "descriptions": {},
-        "comment": "\n".join(
-            c
-            for c in (l.lstrip("#").strip() for l in lines if l.startswith("#"))
-            if c and set(c) != {"-"}
-        ).strip()
-        or None,
+        "comment": "\n".join(comments).strip() or None,
     }
-    if header_pos >= 4:
+    if is_v4:
+        # last five comment rows: label, description, ontology IRI, entity IRI, unit
+        if len(comments) >= 5:
+            label_row, desc_row, ont_row, iri_row, unit_row = (
+                r.split(",") for r in comments[-5:]
+            )
+            meta["comment"] = "\n".join(comments[:-5]).strip() or None
+            for name, lab, desc, ont, iri, unit in zip(
+                short_names,
+                label_row,
+                desc_row,
+                ont_row,
+                iri_row,
+                unit_row,
+            ):
+                meta["ontology_labels"][name] = lab.strip()
+                meta["ontologies"][name] = ont.strip()
+                meta["ontology_iris"][name] = iri.strip()
+                meta["units"][name] = unit.strip()
+                meta["descriptions"][name] = desc.strip()
+    elif header_pos >= 4:
         label_row, desc_row, iri_row, unit_row = (
             body[header_pos - 4][1],
             body[header_pos - 3][1],

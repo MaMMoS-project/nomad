@@ -253,10 +253,13 @@ def records_for_computed(js_0, ku_mj):
     """
     import mammos_entity as me
 
+    # mammos-entity >= 0.15 no longer exposes per-quantity classes (me.Js/me.Ku);
+    # construct a generic Entity by ontology label instead (the Entity API with
+    # ontology_label/ontology_iri attributes is unchanged).
     records = []
     for name, entity, unit in [
-        ("Js", me.Js(js_0 if js_0 is not None else 0.0, "T"), "T"),
-        ("Ku", me.Ku(ku_mj if ku_mj is not None else 0.0, "MJ/m3"), "MJ/m3"),
+        ("Js", me.Entity("SpontaneousMagneticPolarization", js_0 if js_0 is not None else 0.0, "T"), "T"),
+        ("Ku", me.Entity("UniaxialAnisotropyConstant", ku_mj if ku_mj is not None else 0.0, "MJ/m3"), "MJ/m3"),
     ]:
         info = _ontology_info(entity)
         records.append(

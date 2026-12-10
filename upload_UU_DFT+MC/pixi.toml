@@ -32,7 +32,7 @@ mammos-parser = ">=0.1.0"
 # mammos-entity data model (Entity/EntityCollection: from_yaml/from_csv/to_hdf5, ontology
 # metadata) — used directly in packages/, declared explicitly instead of relying on the
 # transitive dependency via mammos-parser
-mammos-entity = ">=0.14.0,<0.15"
+mammos-entity = ">=0.15,<0.16"
 #nomad-lab = ">=0.10.4, <0.11"
 
 # Opt-in environment for LOCAL archive validation (no network, no credentials):

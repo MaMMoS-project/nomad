@@ -6,13 +6,42 @@ uploads. Keep it short and factual. Change it only when we explicitly decide to.
 Checked against: official upload `UU_data_2026` (`0soXVx2wRO-d2km1nWLQHA`,
 2026-11-17) and test upload `UU_data_test` (`5GZQjwUORbWYBQrgKbXz1A`).
 
+## mammos-entity / uppsala-data versioning (migrated 2026-12-09)
+
+- pixi pins `mammos-entity = ">=0.15,<0.16"` (was `>=0.14.0,<0.15`); the env
+  also resolved mammos-parser 0.2.0. mammos-entity 0.15.0 cannot be combined
+  with pre-1.0.0 uppsala-data and vice versa: 0.14.0 cannot read the new
+  files, so bump the pin and pull the data in the same step.
+- uppsala-data 1.0.0 (github tag `1.0.0`): same `dataset-schema.yaml`, 37
+  datasets (31 previous + Fe12V4N2, Fe4ReW, Mn2CrB4, Mn2CrMoB4, Mn3Sn2Sb,
+  YAlFe3B), `metadata.yaml` now `mammos_parser_version: 0.2.0`.
+- File formats: yaml v2 -> v3 (`ontology_label`->`label`,
+  `ontology_iri`->`iri`, new `ontology` key); csv v3 -> v4 (all metadata rows
+  `#`-commented, extra ontology-IRI row; row order label, description,
+  ontology IRI, entity IRI, unit; short-name row and data stay plain).
+  Entity IRIs of magnetic-materials entities now carry a `MagMO_` hash
+  prefix. Values in the 1.0.0 files are rounded (e.g. Js 1.777 vs
+  1.7770862...).
+- Our parsers accept both versions: `read_thermal_csv` detects
+  `# mammos csv v4`, `read_intrinsic_properties` reads `label`/`iri` with
+  fallback to `ontology_label`/`ontology_iri`.
+- h5 layout is UNCHANGED by 0.15.0: groups `/intrinsic_properties`,
+  `/thermal_MC_<n>`, datasets `Js` etc. (verified by writing a collection with
+  0.15.0). Only the h5 ATTRIBUTE keys changed (`label`/`iri`/`ontology`);
+  NOMAD only reads dataset paths, so value links keep working.
+- `me.Js`/`me.Ku` convenience classes are gone in 0.15.0; use
+  `me.Entity("SpontaneousMagneticPolarization", value, "T")` (Entity attrs
+  `ontology_label`/`ontology_iri` unchanged). Fixed in
+  `records_for_computed` (old-layout path only).
+
 ## What is inside each `<name>.h5` (checked 2026-12-05 on Al2Fe6C.h5)
 
 - Root attributes: `H5MD_version`, `conversion_script_filename`,
   `conversion_script_version`, `description`, `mammos_entity_version`.
 - `creator` group attributes: `author`, `date`, `name`, `version`.
 - `intrinsic_properties/` — scalar datasets `Js`, `Ku`, `Tc`, `Ms`, each with
-  `unit`, `ontology_label`, `ontology_iri`, `description` attributes; group has
+  `unit` + ontology attributes (`ontology_label`/`ontology_iri` with
+  mammos-entity 0.14, `label`/`iri`/`ontology` with 0.15); group has
   the `description` "Intrinsic magnetic properties computed with RSPt and UppASD."
 - `thermal_MC_<n>/` — one group per UppASD run (`MC_1`, `MC_2`, ...), each with
   array datasets `T`, `Ms`, `Js`, `E`, `Cv`, `chi`, `U_L` (same ontology attrs);
