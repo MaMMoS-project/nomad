@@ -173,14 +173,9 @@ def check_for_nd_ce_fe_only(elements):
     # Get element symbols
     element_symbols = set(elements.keys())
 
-    # Check if we have only Nd, Ce, Fe (B is assumed to be present but not measured)
-    expected_elements = {"Nd", "Ce", "Fe"}
-
-    # Must have exactly these elements or a subset including at least Fe
-    if not element_symbols.issubset(expected_elements):
-        return False, None, None, None
-
-    # Must have Fe, and at least one of Nd or Ce
+    # Universal gate: Fe plus at least one of Nd/Ce must be present; any other
+    # measured elements (e.g. C/O/Si/Ta from substrate/contamination) are ignored
+    # for the 2-14-1 recalculation.
     if "Fe" not in element_symbols:
         return False, None, None, None
 
@@ -866,8 +861,37 @@ def handle_mass_fraction_template(template_content, include_mass_fraction):
     return template_content
 
 
+def get_sample_metadata(file_path):
+    """
+    Read wafer-level metadata from the hdf5 'sample' group (v0.99 files).
+
+    Args:
+        file_path (str): Path to the HDF5 file
+
+    Returns:
+        dict: {'description': str|None, 'sample_name': str|None, 'operator': str|None,
+               'fabrication_date': str|None} — values are None if not present.
+    """
+    meta = {"description": None, "sample_name": None, "operator": None, "fabrication_date": None}
+    try:
+        with h5py.File(file_path, "r") as f:
+            if "sample" not in f:
+                return meta
+            s = f["sample"]
+            for key in ("description", "sample_name", "operator", "fabrication_date"):
+                if key in s and isinstance(s[key], h5py.Dataset):
+                    v = s[key][()]
+                    if isinstance(v, bytes):
+                        v = v.decode("utf-8")
+                    meta[key] = v
+    except Exception as e:
+        print(f"  Could not read sample metadata from {file_path}: {e}")
+    return meta
+
+
 def create_yaml_from_template(
-    template_path, output_path, sample_data, sample_key, include_mass_fraction=False
+    template_path, output_path, sample_data, sample_key, include_mass_fraction=False,
+    sample_meta=None, drop_substrate_elements=False,
 ):
     """
     Create a YAML file from template by replacing placeholders with actual data.
@@ -878,6 +902,11 @@ def create_yaml_from_template(
         sample_data (dict): Sample data containing coordinates and elements
         sample_key (str): Sample key (coordinate group name)
         include_mass_fraction (bool): Whether to include mass_fraction in the output (default: False)
+        sample_meta (dict, optional): Wafer-level metadata from get_sample_metadata()
+                                       (description, sample_name, ...) used to fill
+                                       template placeholders
+        drop_substrate_elements (bool): Keep only Nd/Ce/Fe/B in the elemental
+                                        composition (default: False)
     """
     try:
         # Read template file
@@ -888,6 +917,21 @@ def create_yaml_from_template(
         template_content = handle_mass_fraction_template(
             template_content, include_mass_fraction
         )
+
+        # Fill wafer-level metadata from the hdf5 sample group when available
+        if sample_meta:
+            if sample_meta.get("description"):
+                template_content = re.sub(
+                    r'^(\s*)description:\s*"[^"]*"',
+                    lambda m: f'{m.group(1)}description: "{sample_meta["description"]}"',
+                    template_content,
+                    count=1,
+                    flags=re.MULTILINE,
+                )
+            if sample_meta.get("sample_name"):
+                template_content = template_content.replace(
+                    "$$NEEL-Sample-002$$", sample_meta["sample_name"]
+                )
 
         # Extract coordinate data
         x_pos = sample_data.get("x_pos_instrument") or sample_data.get("x_pos_EDX", 0.0)
@@ -969,6 +1013,14 @@ def create_yaml_from_template(
                     print(
                         f"Using recalculated atomic fractions including B for {sample_key}"
                     )
+
+        if drop_substrate_elements and recalculated_elements:
+            # Keep only the 2-14-1 phase elements (Nd/Ce/Fe plus computed B)
+            recalculated_elements = {
+                k: v
+                for k, v in recalculated_elements.items()
+                if k in ("Nd", "Ce", "Fe", "B")
+            }
 
         if recalculated_elements:
             # Create elemental composition entries
@@ -1148,6 +1200,8 @@ def process_all_samples_to_yaml(
     output_dir,
     include_mass_fraction=False,
     verbose=True,
+    file_metadata=None,
+    drop_substrate_elements=False,
 ):
     """
     Process all samples and create individual YAML files.
@@ -1158,6 +1212,8 @@ def process_all_samples_to_yaml(
         output_dir (str): Directory to save output YAML files
         include_mass_fraction (bool): Whether to include mass_fraction in the output (default: False)
         verbose (bool): If True, print detailed output. If False, print minimal output. (default: True)
+        file_metadata (dict, optional): {filename: sample-metadata dict from get_sample_metadata()}
+        drop_substrate_elements (bool): Keep only Nd/Ce/Fe/B in the elemental composition (default: False)
     """
     if not os.path.exists(output_dir):
         os.makedirs(output_dir)
@@ -1184,7 +1240,7 @@ def process_all_samples_to_yaml(
     merged_data = merge_edx_and_moke_data(all_coordinate_data)
 
     for filename, file_data in merged_data.items():
-        file_base = os.path.splitext(filename)[0]  # Remove .hdf5 extension
+        file_base = os.path.splitext(os.path.basename(filename))[0]  # Remove path + .hdf5 extension
 
         for combined_group, samples in file_data.items():
             for sample_key, sample_data in samples.items():
@@ -1214,6 +1270,8 @@ def process_all_samples_to_yaml(
                     sample_data,
                     sample_key,
                     include_mass_fraction,
+                    sample_meta=(file_metadata or {}).get(filename),
+                    drop_substrate_elements=drop_substrate_elements,
                 ):
                     yaml_files_created += 1
 
@@ -1320,26 +1378,30 @@ def process_single_file(
     verbose=True,
     include_mass_fraction=False,
     create_zip=False,
+    drop_substrate_elements=False,
 ):
     """
     Process a single HDF5 file.
 
     Args:
-        filename (str, optional): Name of the HDF5 file to process. If None, all
-                                   HDF5 files in the datasets directory are processed.
+        filename (str, optional): Name of the HDF5 file to process (may include a
+                                   subfolder, e.g. '20261211_0945/NdCeFeB_4_6.hdf5').
+                                   If None, all HDF5 files in the datasets directory are processed.
         verbose (bool): If True, print detailed output. If False, print only summary.
         include_mass_fraction (bool): Whether to include mass_fraction in the output (default: False)
         create_zip (bool): Whether to create a zip file with HDF5 and YAML files (default: False)
+        drop_substrate_elements (bool): Keep only Nd/Ce/Fe/B in the elemental composition (default: False)
     """
     main(
         single_file=filename,
         verbose=verbose,
         include_mass_fraction=include_mass_fraction,
         create_zip=create_zip,
+        drop_substrate_elements=drop_substrate_elements,
     )
 
 
-def process_all_files(verbose=True, include_mass_fraction=False, create_zip=False):
+def process_all_files(verbose=True, include_mass_fraction=False, create_zip=False, drop_substrate_elements=False):
     """
     Process all HDF5 files in the datasets directory.
 
@@ -1347,25 +1409,31 @@ def process_all_files(verbose=True, include_mass_fraction=False, create_zip=Fals
         verbose (bool): If True, print detailed output. If False, print only summary.
         include_mass_fraction (bool): Whether to include mass_fraction in the output (default: False)
         create_zip (bool): Whether to create a zip file with HDF5 and YAML files (default: False)
+        drop_substrate_elements (bool): Keep only Nd/Ce/Fe/B in the elemental composition (default: False)
     """
     main(
         single_file="",
         verbose=verbose,
         include_mass_fraction=include_mass_fraction,
         create_zip=create_zip,
+        drop_substrate_elements=drop_substrate_elements,
     )  # Empty string to force processing all files
 
 
-def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip=False, output_dir=None):
+def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip=False, output_dir=None, drop_substrate_elements=False):
     """
     Main function to process HDF5 files in the datasets subfolder.
 
     Args:
-        single_file (str, optional): Specific filename to process. If None or empty,
-                                   all HDF5 files in the datasets directory are processed.
+        single_file (str, optional): Specific filename to process (may include a
+                                   subfolder, e.g. '20261211_0945/NdCeFeB_4_6.hdf5').
+                                   If None or empty, all HDF5 files in the datasets
+                                   directory are processed.
         verbose (bool): If True, print detailed output. If False, print only summary.
         include_mass_fraction (bool): Whether to include mass_fraction in the output (default: False)
         create_zip (bool): Whether to create a zip file with HDF5 and YAML files (default: False)
+        output_dir (str, optional): Override the output directory for generated YAML files.
+        drop_substrate_elements (bool): Keep only Nd/Ce/Fe/B in the elemental composition (default: False)
     """
     # If no file specified, process all HDF5 files in the datasets directory
     # (empty string forces the "process all" branch below)
@@ -1390,9 +1458,14 @@ def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip
         else:
             print(f"Single file not found or not an HDF5 file: {single_file}")
             print("Available HDF5 files in datasets directory:")
-            available_files = [
-                f for f in os.listdir(datasets_dir) if f.endswith(".hdf5")
-            ]
+            available_files = []
+            for root, _dirs, files in os.walk(datasets_dir):
+                for f in files:
+                    if f.endswith(".hdf5"):
+                        available_files.append(
+                            os.path.relpath(os.path.join(root, f), datasets_dir)
+                        )
+            available_files.sort()
             if available_files:
                 for i, filename in enumerate(available_files, 1):
                     print(f"  {i}. {filename}")
@@ -1400,8 +1473,16 @@ def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip
                 print("  No HDF5 files found.")
             return
     else:
-        # Get all HDF5 files in the datasets directory
-        hdf5_files = [f for f in os.listdir(datasets_dir) if f.endswith(".hdf5")]
+        # Get all HDF5 files in the datasets directory (recursive: dataset versions
+        # live in subfolders, e.g. datasets/20261211_0945/)
+        hdf5_files = []
+        for root, _dirs, files in os.walk(datasets_dir):
+            for f in files:
+                if f.endswith(".hdf5"):
+                    hdf5_files.append(
+                        os.path.relpath(os.path.join(root, f), datasets_dir)
+                    )
+        hdf5_files.sort()
 
         if not hdf5_files:
             print("No HDF5 files found in the datasets directory.")
@@ -1414,6 +1495,8 @@ def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip
     # Process each HDF5 file
     # Dictionary to store all coordinate data
     all_coordinate_data = {}
+    # Wafer-level metadata read from each file's 'sample' group (v0.99 files)
+    file_metadata = {}
     total_groups_processed = 0
     total_coordinates_found = 0
     total_matches = 0
@@ -1424,6 +1507,7 @@ def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip
 
     for filename in hdf5_files:
         file_path = os.path.join(datasets_dir, filename)
+        file_metadata[filename] = get_sample_metadata(file_path)
         if verbose:
             print(f"\n{'=' * 60}")
             print(f"Processing file: {filename}")
@@ -1664,6 +1748,8 @@ def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip
                 output_dir,
                 include_mass_fraction,
                 verbose,
+                file_metadata=file_metadata,
+                drop_substrate_elements=drop_substrate_elements,
             )
             print(f"Successfully generated {yaml_files_created} YAML schema files!")
 
@@ -1998,6 +2084,7 @@ if __name__ == "__main__":
   python {_script_name} -m                    include mass_fraction in the YAML output
   python {_script_name} -z                    also create an upload zip (can be several GB)
   python {_script_name} -q                    quiet output (summary only)
+  python {_script_name} --drop-substrate-elements   keep only Nd/Ce/Fe/B in the composition
   python {_script_name} -h                    show this help and exit
 
 available datasets in datasets/:
@@ -2050,6 +2137,12 @@ outputs:
         help="Write generated YAML schemas to this directory instead of "
         "'generated_schemas/' below each input .hdf5's folder",
     )
+    parser.add_argument(
+        "--drop-substrate-elements",
+        action="store_true",
+        help="Keep only Nd/Ce/Fe/B in the elemental_composition of the output "
+        "YAML files (drops substrate/contamination elements such as C/O/Si/Ta)",
+    )
 
     args = parser.parse_args()
 
@@ -2060,4 +2153,5 @@ outputs:
         include_mass_fraction=args.mass_fraction,
         create_zip=args.create_zip,
         output_dir=args.output_dir,
+        drop_substrate_elements=args.drop_substrate_elements,
     )
