@@ -1,8 +1,7 @@
 # NEEL dataset upload on NOMAD — MaMMoS
 
-This file is the upload README: it keeps the name `README.md` locally, so it can
-be uploaded as-is to the raw root of the NOMAD project (where the NOMAD 2.0
-interface shows it in the overview) without renaming.
+This README is uploaded to the raw root of the NOMAD project, where the NOMAD 2.0
+interface shows it in the upload overview.
 
 This upload contains high-throughput experimental data on compositionally
 graded hard-magnet films, produced at **CNRS Institut Néel** (Micro et
@@ -92,45 +91,3 @@ in the repository for the exact formulas and a step-by-step manual check.
 
 A dependency-free alternative is `examples/read_hdf5_example.py` (h5py only).
 
----
-
-# Local use of this folder (not uploaded)
-
-This folder is also the local input folder for the converter. Place the
-original NEEL HDF5 datasets here, then run from the parent folder:
-
-```bash
-python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py        # processes all *.hdf5 in this folder (recursive)
-python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py -f 20261211_0945/NdCeFeB_4_6.hdf5
-python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py -h   # help
-```
-
-Folder structure:
-
-- Versioned subfolders for datasets that exist in more than one version, named
-  after the export date: `prior_20261211/`, `20261211_0945/`, ... Each holds the
-  `.hdf5` (+ companion files) of that version.
-- `<folder>_local_notes.md` next to each versioned subfolder — human notes about
-  that version (differences, open questions). Local only; matched by the
-  `*_local_notes.md` gitignore pattern.
-- `generated_schemas_prior_20261211/` — backup of the YAML schemas generated
-  from the prior_20261211 version (before the v0.99 parser update). New runs write
-  to `generated_schemas/` below the folder of the .hdf5 being processed.
-
-The `.hdf5` files themselves are gitignored (several GB each) and must be
-obtained from NEEL.
-
-## NOMAD upload layout (different from this local folder on purpose)
-
-```
-raw/
-├── README.md                  # this file, uploaded as-is
-├── packages/                  # shared analysis code (same for all datasets)
-├── hdf_datasets/              # the raw .hdf5 files (locally: this folder's *.hdf5)
-│   └── NdCeFeB_4_6.hdf5
-└── *.archive.yaml             # one per wafer position, at raw root
-```
-
-The `.archive.yaml` files must sit at the raw root (or a non-reserved subfolder)
-so each becomes one NOMAD entry; the `.hdf5` files are reference raw data in
-`hdf_datasets/`.

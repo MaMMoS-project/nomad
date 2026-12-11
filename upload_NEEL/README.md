@@ -170,10 +170,36 @@ two versions of `NdCeFeB_4_6.hdf5` (files live in `datasets/prior_20261211/` and
 `datasets/20261211_0945/`; the `datasets` dir is gitignored including the
 `*_local_notes.md` files (explicit pattern in the root `.gitignore`).
 
+## The local datasets/ folder
+
+`datasets/` is the local input folder (its `README.md` doubles as the NOMAD upload
+README — only that file is tracked, everything else in `datasets/` is gitignored):
+
+```bash
+python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py        # processes all *.hdf5 in datasets/ (recursive)
+python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py -f 20261211_0945/NdCeFeB_4_6.hdf5
+python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py -h   # help
+```
+
+Folder structure:
+
+- Versioned subfolders for datasets that exist in more than one version, named
+  after the export date: `prior_20261211/`, `20261211_0945/`, ... Each holds the
+  `.hdf5` (+ companion files) of that version.
+- `<folder>_local_notes.md` next to each versioned subfolder — human notes about
+  that version (differences, open questions). Local only; matched by the
+  `*_local_notes.md` gitignore pattern.
+- `generated_schemas_prior_20261211/` — backup of the YAML schemas generated
+  from the prior_20261211 version (before the v0.99 parser update). New runs write
+  to `generated_schemas/` below the folder of the .hdf5 being processed.
+
+The `.hdf5` files themselves are gitignored (several GB each) and must be
+obtained from NEEL.
+
 ## Local datasets folder vs NOMAD upload layout
 
-Locally, input `.hdf5` files live in `datasets/` (one subfolder per dataset/version,
-see `datasets/README.md`). On NOMAD the same content is uploaded into ONE project
+Locally, input `.hdf5` files live in `datasets/` (one subfolder per dataset/version).
+On NOMAD the same content is uploaded into ONE project
 with this layout (never name a raw folder exactly `datasets` — reserved API token,
 see Known Limitations):
 
