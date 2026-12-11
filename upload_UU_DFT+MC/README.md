@@ -1,5 +1,20 @@
 # Code used to create a upload on Nomad for data from UU
 
+## Quickstart
+
+```bash
+cd upload_UU_DFT+MC
+
+# 1) Regenerate ALL datasets locally (h5 + .archive.yaml + upload zips) — always do this before an upload:
+./.pixi/envs/default/bin/python batch_process_datasets.py --datasets_dir uppsala-data-v1.0.0/data --force
+
+# 2) Upload all dataset zips to the OFFICIAL NOMAD upload UU_data_2026 (use --project-id 5GZQjwUORbWYBQrgKbXz1A for the test upload instead):
+./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py --data-dir uppsala-data-v1.0.0/data --group zip --project-id 0soXVx2wRO-d2km1nWLQHA
+```
+
+Details: processing in "Usage" below, upload (zip vs flat, retries, verification) in
+"Uploading to NOMAD via the API (Level 2)" below.
+
 ## Data source (new structure)
 
 Terminology for the generated `.archive.yaml` (full spec:
