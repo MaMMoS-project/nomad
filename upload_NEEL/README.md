@@ -161,10 +161,10 @@ All authored at Institut Néel, CNRS; field names match the ones used here (see
 
 ## Dataset versions
 
-See `DATASET_NOTES_prior_20261211.md` and `DATASET_NOTES_20261211_0945.md` for the
+See `datasets/prior_20261211_local_notes.md` and `datasets/20261211_0945_local_notes.md` for the
 two versions of `NdCeFeB_4_6.hdf5` (files live in `datasets/prior_20261211/` and
-`datasets/20261211_0945/`; the `datasets` dir itself is gitignored, the notes are
-not).
+`datasets/20261211_0945/`; the `datasets` dir is gitignored including the
+`*_local_notes.md` files (explicit pattern in the root `.gitignore`).
 
 ## File Structure Details
 

@@ -3,13 +3,16 @@
 __pycache__
 dataSets
 datasets
+# human notes inside upload_NEEL/datasets, named <folder>_local_notes.md (already covered
+# by the bare `datasets` rule above; explicit here so they stay ignored if that changes)
+upload_NEEL/datasets/*_local_notes.md
 uppsala-data
 upload_UU_DFT+MC/uploads
 .pixi
 pixi.lock
 
 *token*.*
-upload_NEEL/generated_schemas/*.archive.yaml
+upload_NEEL/generated_schemas*/*.archive.yaml
 upload_NEEL/datasets/*.hdf5
 upload_NEEL/datasets/*.h5
 upload_NEEL/datasets/*.csv
