@@ -1356,7 +1356,7 @@ def process_all_files(verbose=True, include_mass_fraction=False, create_zip=Fals
     )  # Empty string to force processing all files
 
 
-def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip=False):
+def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip=False, output_dir=None):
     """
     Main function to process HDF5 files in the datasets subfolder.
 
@@ -1649,9 +1649,13 @@ def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip
         else:
             print("\nGenerating YAML files...")
 
-        # Define paths
+        # Define paths. Output goes to generated_schemas/ below the folder that
+        # contains the .hdf5 (per-dataset output dirs avoid name clashes between
+        # dataset versions); --output-dir overrides this for all files.
         template_path = os.path.join(script_dir, "NEEL_template.archive.yaml")
-        output_dir = os.path.join(script_dir, "generated_schemas")
+        output_dir = output_dir or os.path.join(
+            os.path.dirname(file_path), "generated_schemas"
+        )
 
         if os.path.exists(template_path):
             yaml_files_created = process_all_samples_to_yaml(
@@ -2039,6 +2043,13 @@ outputs:
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="Suppress verbose output"
     )
+    parser.add_argument(
+        "--output-dir",
+        type=str,
+        default=None,
+        help="Write generated YAML schemas to this directory instead of "
+        "'generated_schemas/' below each input .hdf5's folder",
+    )
 
     args = parser.parse_args()
 
@@ -2048,4 +2059,5 @@ outputs:
         verbose=not args.quiet,
         include_mass_fraction=args.mass_fraction,
         create_zip=args.create_zip,
+        output_dir=args.output_dir,
     )
