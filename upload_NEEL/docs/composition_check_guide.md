@@ -58,20 +58,20 @@ dataset) used the same math. Its published composition is:
 1. Pick a position, e.g. `x=-10 mm, y=-10 mm` → YAML file
    `NdCeFeB_4_6_EDX_MOKE_xpos=neg10_0_ypos=neg10_0.archive.yaml`.
 2. Read the raw EDX values for that position from the HDF5 file
-   (positions live under `measurement/edx/positions/...` in the v0.99 file;
-   each position group has `element_<el>/atom_percent` datasets):
+   (in the v0.99 layout the characterization groups are at the file root:
+   `edx/positions/"(x, y)"/results/element_<el>/atom_percent`):
 
    ```python
    import h5py
    with h5py.File("datasets/20261211_0945/NdCeFeB_4_6.hdf5", "r") as f:
-       pos = f["measurement/edx/positions/neg10_0_neg10_0"]  # group name = coords
-       nd = pos["element_nd/atom_percent"][()]
-       ce = pos["element_ce/atom_percent"][()]
-       fe = pos["element_fe/atom_percent"][()]
+       pos = f["edx/positions/(-10.0, -10.0)"]  # group name = "(x, y)"
+       nd = pos["results/element_nd/atom_percent"][()]
+       ce = pos["results/element_ce/atom_percent"][()]
+       fe = pos["results/element_fe/atom_percent"][()]
    ```
 
    (List the available position groups with
-   `list(f["measurement/edx/positions"].keys())` if the name differs.)
+   `list(f["edx/positions"].keys())` if the name differs.)
 3. Normalize: `f_Nd = nd/(nd+ce+fe)`, `f_Ce = ce/(nd+ce+fe)`,
    `f_Fe = fe/(nd+ce+fe)` — note the denominator uses only Nd+Ce+Fe,
    i.e. substrate elements are excluded here, too.

@@ -918,12 +918,14 @@ def create_yaml_from_template(
             template_content, include_mass_fraction
         )
 
-        # Fill wafer-level metadata from the hdf5 sample group when available
+        # Fill wafer-level metadata from the hdf5 sample group when available.
+        # Anchor to the data: block (exactly 2-space indent) so the section
+        # definition quantities (deeper indent) are not touched.
         if sample_meta:
             if sample_meta.get("description"):
                 template_content = re.sub(
-                    r'^(\s*)description:\s*"[^"]*"',
-                    lambda m: f'{m.group(1)}description: "{sample_meta["description"]}"',
+                    r'^  description:\s*"[^"]*"',
+                    lambda m: f'  description: "{sample_meta["description"]}"',
                     template_content,
                     count=1,
                     flags=re.MULTILINE,
@@ -1294,8 +1296,9 @@ def create_upload_zip(hdf5_files, script_dir, datasets_dir, output_dir, verbose=
         str: Path to the created zip file, or None if creation failed
     """
     try:
-        # Create uploads directory if it doesn't exist
-        uploads_dir = os.path.join(script_dir, "uploads")
+        # Create uploads directory if it doesn't exist (at the package root,
+        # one level above src/ where this script lives)
+        uploads_dir = os.path.join(os.path.dirname(script_dir), "uploads")
         if not os.path.exists(uploads_dir):
             os.makedirs(uploads_dir)
             if verbose:
@@ -1440,9 +1443,11 @@ def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip
     if single_file is None:
         single_file = ""
 
-    # Define the datasets directory relative to the script location
+    # Define the datasets directory relative to the script location.
+    # The script lives in src/, the datasets folder at the package root.
     script_dir = os.path.dirname(os.path.abspath(__file__))
-    datasets_dir = os.path.join(script_dir, "datasets")
+    project_dir = os.path.dirname(script_dir)
+    datasets_dir = os.path.join(project_dir, "datasets")
 
     if not os.path.exists(datasets_dir):
         print(f"Datasets directory not found: {datasets_dir}")
@@ -1736,7 +1741,7 @@ def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip
         # Define paths. Output goes to generated_schemas/ below the folder that
         # contains the .hdf5 (per-dataset output dirs avoid name clashes between
         # dataset versions); --output-dir overrides this for all files.
-        template_path = os.path.join(script_dir, "NEEL_template.archive.yaml")
+        template_path = os.path.join(script_dir, "NEEL_template.archive.yaml")  # template lives next to the script in src/
         output_dir = output_dir or os.path.join(
             os.path.dirname(file_path), "generated_schemas"
         )

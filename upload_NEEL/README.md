@@ -16,19 +16,23 @@ The script expects and creates the following directory structure:
 
 ```
 project_root/
-├── run_convert_NEEL_data_from_hdf5_and_create_schemas.py  # Main processing script
-├── NEEL_template.archive.yaml                             # YAML template file
+├── src/
+│   ├── run_convert_NEEL_data_from_hdf5_and_create_schemas.py  # Main processing script
+│   └── NEEL_template.archive.yaml                             # YAML template file
+├── docs/                                                  # Documentation (format reference, guides, drafts)
+│   ├── HT_datasets_structure_and_versions.md              # HDF5 format versions, field reference, NOMAD DOIs
+│   ├── README_upload.md                                   # general upload README for NOMAD
+│   └── ...                                                # guides, TODO, email drafts
+├── examples/
+│   └── read_hdf5_example.py                              # minimal h5py reader for the v0.99 files
 ├── datasets/                                              # INPUT: Original HDF5 files (ships with a README.md placeholder)
 │   ├── README.md                                          # placeholder so the folder exists at checkout; .hdf5 files are gitignored
-│   ├── NdCeFeB_2-5.hdf5                                   # dataset used for the MaMMoS initial NOMAD dataset
-│   ├── SmFeV_3378.hdf5                                    # also shared on NOMAD (doi:10.17172/nomad.8wfe-0shj)
-│   ├── NdCeFeB_4_6.hdf5                                   # new HT format (nested positions/ layout)
-│   ├── NdCeFeB_3_13.hdf5                                  # new HT format (nested positions/ layout)
+│   ├── NdCeFeB_2-5/                                       # dataset used for the MaMMoS initial NOMAD dataset
+│   ├── SmFeV_3378/                                        # also shared on NOMAD (doi:10.17172/nomad.8wfe-0shj)
+│   ├── prior_20261211/ and 20261211_0945/                # versions of NdCeFeB_4_6.hdf5
 │   └── ...                                                # Other HDF5 files (obtained from NEEL, not in git)
-├── HT_datasets_structure_and_versions.md                  # HDF5 format versions, field reference, NOMAD DOIs
-├── generated_schemas/                                      # OUTPUT: Generated YAML schemas
-│   ├── NdCeFeB_2-5_EDX_MOKE_xpos=0_0_ypos=0_0.archive.yaml
-│   ├── NdCeFeB_2-5_EDX_MOKE_xpos=0_0_ypos=10_0.archive.yaml
+├── datasets/<version>/generated_schemas/                  # OUTPUT: Generated YAML schemas (per dataset version)
+│   ├── NdCeFeB_4_6_EDX_MOKE_xpos=0_0_ypos=0_0.archive.yaml
 │   └── ...                                                # One YAML per sample position
 └── uploads/                                               # OUTPUT: Optional zip files
     ├── NdCeFeB_2-5_20250627_143022.zip                   # Contains HDF5 + YAML files
@@ -42,20 +46,20 @@ project_root/
 1. **Place original HDF5 datasets** from NEEL into the `datasets/` subfolder
 2. **Run the processing script** (no arguments = process all HDF5 files in `datasets/`):
    ```bash
-   python run_convert_NEEL_data_from_hdf5_and_create_schemas.py
+   python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py
    ```
-3. **Find generated YAML schemas** in the `generated_schemas/` folder
+3. **Find generated YAML schemas** in the `generated_schemas/` folder below the folder that contains the `.hdf5` file
 4. **Optionally create zip files** for NOMAD upload (when `--create-zip` is used)
 
 ### Command-Line Options
 
 ```bash
-python run_convert_NEEL_data_from_hdf5_and_create_schemas.py            # all datasets in datasets/
-python run_convert_NEEL_data_from_hdf5_and_create_schemas.py -f NdCeFeB_4_6.hdf5   # one file
-python run_convert_NEEL_data_from_hdf5_and_create_schemas.py -m         # include mass_fraction
-python run_convert_NEEL_data_from_hdf5_and_create_schemas.py -z         # create upload zip (can be several GB)
-python run_convert_NEEL_data_from_hdf5_and_create_schemas.py -q         # quiet (summary only)
-python run_convert_NEEL_data_from_hdf5_and_create_schemas.py -h         # help: examples + available datasets
+python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py            # all datasets in datasets/
+python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py -f 20261211_0945/NdCeFeB_4_6.hdf5   # one file (subfolder path)
+python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py -m         # include mass_fraction
+python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py -z         # create upload zip (can be several GB)
+python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py -q         # quiet (summary only)
+python src/run_convert_NEEL_data_from_hdf5_and_create_schemas.py -h         # help: examples + available datasets
 ```
 
 ### Script Options (Python API)
@@ -95,7 +99,7 @@ main(single_file="", create_zip=True)                        # All files with zi
 ## Companion Libraries from NEEL (upstream MaMMoS-project repos)
 
 All authored at Institut Néel, CNRS; field names match the ones used here (see
-`HT_datasets_structure_and_versions.md`):
+`docs/HT_datasets_structure_and_versions.md`):
 
 - **`Advanced_Data_Visualization`** (williamrigaut) — reader library `neel_data_vis`
   (`neel_data_vis.readers.read_hdf5`) plus demo notebook. Reads both the old flat
@@ -136,7 +140,7 @@ All authored at Institut Néel, CNRS; field names match the ones used here (see
 - Measurement groups (EDX, MOKE) are detected via their `HT_type` attribute; both the
   old flat layout (coordinate groups directly under the measurement group) and the
   new v0.9 layout (`positions/` sub-group) are supported — see
-  `HT_datasets_structure_and_versions.md` for details and format versions
+  `docs/HT_datasets_structure_and_versions.md` for details and format versions
 - Chemical element identification and atomic fraction calculation
 - Recalculation of atomic fractions including Boron for NdCeFeB compounds
 - MOKE coercivity data integration when available (converted from T to A/m)
@@ -151,7 +155,7 @@ All authored at Institut Néel, CNRS; field names match the ones used here (see
   Per-dataset templates (e.g. `templates/<dataset>_template.archive.yaml` or a
   `$$description$$` placeholder filled from the HDF5 `sample`/`experiment_info`
   metadata) are a known missing feature — see the TODO in the script and
-  `HT_datasets_structure_and_versions.md`. The CLI `--help` also prints this warning.
+  `docs/HT_datasets_structure_and_versions.md`. The CLI `--help` also prints this warning.
 - **Never create a raw folder named exactly `datasets` on NOMAD**: `datasets` is a
   reserved token in NOMAD's graph API (`Token.DATASETS` -> `DatasetReader`,
   `nomad/graph/graph_reader.py`), so opening such a folder in the 2.0 GUI fails with
