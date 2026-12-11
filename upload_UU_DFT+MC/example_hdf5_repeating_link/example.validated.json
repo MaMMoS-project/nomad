@@ -1,0 +1,373 @@
+{
+  "data": {
+    "m_def": "Example for repeating hdf5 links.Example",
+    "data_file": "example.h5",
+    "runs": [
+      {
+        "m_def": "Example for repeating hdf5 links.Example.Runs",
+        "name": "MC_1",
+        "T": [
+          0,
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          70,
+          80,
+          90
+        ]
+      },
+      {
+        "m_def": "Example for repeating hdf5 links.Example.Runs",
+        "name": "MC_2",
+        "T": [
+          0,
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          70,
+          80,
+          90
+        ],
+        "Js": [
+          1.0,
+          0.8999999761581421,
+          0.800000011920929,
+          0.699999988079071,
+          0.6000000238418579,
+          0.5,
+          0.4000000059604645,
+          0.30000001192092896,
+          0.20000000298023224,
+          0.10000000149011612
+        ]
+      }
+    ]
+  },
+  "metadata": {
+    "entry_name": "example.archive.yaml",
+    "entry_type": "Example",
+    "mainfile": "/home/hortschitz/Documents/Nextcloud_diss/Projekte/2024 MaMMOS/2026 M36 data upload/nomad/upload_UU_DFT+MC/.volumes/fs/staging/to/to_nomad_local_validation/raw/example.archive.yaml",
+    "text_search_contents": [
+      "MC_1",
+      "MC_2",
+      "example.h5",
+      "example.archive.yaml"
+    ],
+    "n_quantities": 50,
+    "quantities": [
+      "",
+      "data",
+      "data.data_file",
+      "data.runs",
+      "data.runs.Js",
+      "data.runs.T",
+      "data.runs.name",
+      "definitions",
+      "definitions.more",
+      "definitions.name",
+      "definitions.section_definitions",
+      "definitions.section_definitions.base_sections",
+      "definitions.section_definitions.inner_section_definitions",
+      "definitions.section_definitions.inner_section_definitions.more",
+      "definitions.section_definitions.inner_section_definitions.name",
+      "definitions.section_definitions.inner_section_definitions.quantities",
+      "definitions.section_definitions.inner_section_definitions.quantities.more",
+      "definitions.section_definitions.inner_section_definitions.quantities.name",
+      "definitions.section_definitions.inner_section_definitions.quantities.shape",
+      "definitions.section_definitions.inner_section_definitions.quantities.type",
+      "definitions.section_definitions.inner_section_definitions.quantities.unit",
+      "definitions.section_definitions.more",
+      "definitions.section_definitions.name",
+      "definitions.section_definitions.quantities",
+      "definitions.section_definitions.quantities.more",
+      "definitions.section_definitions.quantities.name",
+      "definitions.section_definitions.quantities.type",
+      "definitions.section_definitions.sub_sections",
+      "definitions.section_definitions.sub_sections.more",
+      "definitions.section_definitions.sub_sections.name",
+      "definitions.section_definitions.sub_sections.repeats",
+      "definitions.section_definitions.sub_sections.sub_section",
+      "metadata",
+      "metadata.entry_name",
+      "metadata.entry_type",
+      "metadata.mainfile",
+      "metadata.quantities",
+      "metadata.section_defs",
+      "metadata.section_defs.definition_id",
+      "metadata.section_defs.definition_qualified_name",
+      "metadata.section_defs.used_directly",
+      "metadata.sections",
+      "results",
+      "results.properties"
+    ],
+    "sections": [
+      "Example for repeating hdf5 links.Example",
+      "Example for repeating hdf5 links.Example.Runs",
+      "nomad.datamodel.datamodel.EntryArchive",
+      "nomad.datamodel.datamodel.EntryMetadata",
+      "nomad.datamodel.results.Properties",
+      "nomad.datamodel.results.Results",
+      "nomad.metainfo.metainfo.Package",
+      "nomad.metainfo.metainfo.Quantity",
+      "nomad.metainfo.metainfo.Section",
+      "nomad.metainfo.metainfo.SubSection"
+    ],
+    "section_defs": [
+      {
+        "definition_qualified_name": "Example for repeating hdf5 links.Example",
+        "definition_id": "4d533e64d88aa3f03c76aea30fe3f6fab9f1c616",
+        "used_directly": true
+      },
+      {
+        "definition_qualified_name": "Example for repeating hdf5 links.Example.Runs",
+        "definition_id": "0b8c384fedbeaeb3cc0580d26005d950cb016a14",
+        "used_directly": true
+      },
+      {
+        "definition_qualified_name": "nomad.datamodel.data.ArchiveSection",
+        "definition_id": "a4fc26727b8b3b1711ff8cea9896ac1910987509",
+        "used_directly": false
+      },
+      {
+        "definition_qualified_name": "nomad.datamodel.data.EntryData",
+        "definition_id": "486f476f18785f5f4bcbac10db7304d7de35636b",
+        "used_directly": false
+      },
+      {
+        "definition_qualified_name": "nomad.datamodel.datamodel.EntryArchive",
+        "definition_id": "cbe4e1c73ef5ac4b3bdeff4f9a68ce51b2141e4e",
+        "used_directly": true
+      },
+      {
+        "definition_qualified_name": "nomad.datamodel.datamodel.EntryMetadata",
+        "definition_id": "c06f90bdffc517cac4fae6bdee0a32c01a10b476",
+        "used_directly": true
+      },
+      {
+        "definition_qualified_name": "nomad.datamodel.metainfo.basesections.v1.HDF5Normalizer",
+        "definition_id": "0a6463d3553a8c4fc0153f4c141d68022d07c56a",
+        "used_directly": false
+      },
+      {
+        "definition_qualified_name": "nomad.datamodel.results.Properties",
+        "definition_id": "231e82b671bf7a64d007f7f0eb46869cf0441793",
+        "used_directly": true
+      },
+      {
+        "definition_qualified_name": "nomad.datamodel.results.Results",
+        "definition_id": "240a855ffc7abf5dd6123f9bfd81f90c3e7ece05",
+        "used_directly": true
+      },
+      {
+        "definition_qualified_name": "nomad.metainfo.metainfo.Definition",
+        "definition_id": "08fd3f167d17a969919a006ab8cb3cf529d42613",
+        "used_directly": false
+      },
+      {
+        "definition_qualified_name": "nomad.metainfo.metainfo.Package",
+        "definition_id": "a72a2c7ceaf53ac718c9762364e83b2ea9712435",
+        "used_directly": true
+      },
+      {
+        "definition_qualified_name": "nomad.metainfo.metainfo.Property",
+        "definition_id": "6a229f9191f4f9b43c6c5f38649789e763e9e269",
+        "used_directly": false
+      },
+      {
+        "definition_qualified_name": "nomad.metainfo.metainfo.Quantity",
+        "definition_id": "46e0f876b712aded080ab12ac4e9f4c2b205f03a",
+        "used_directly": true
+      },
+      {
+        "definition_qualified_name": "nomad.metainfo.metainfo.Section",
+        "definition_id": "7b8383e6c6c64b910b4fd6ff24376f241292bb3b",
+        "used_directly": true
+      },
+      {
+        "definition_qualified_name": "nomad.metainfo.metainfo.SubSection",
+        "definition_id": "cb9d3221545e7ef6608020fcffdd13ab556b70cc",
+        "used_directly": true
+      }
+    ],
+    "search_quantities": [
+      {
+        "id": "data.data_file#Example for repeating hdf5 links.Example",
+        "definition": "Example for repeating hdf5 links.Example.data_file",
+        "path_archive": "data.data_file",
+        "segments": {
+          "1": {
+            "path": "data",
+            "definitions": [
+              "Example for repeating hdf5 links.Example",
+              "nomad.datamodel.metainfo.basesections.v1.HDF5Normalizer"
+            ]
+          },
+          "2": {
+            "path": "data_file",
+            "definitions": [
+              "Example for repeating hdf5 links.Example"
+            ]
+          }
+        },
+        "str_value": "example.h5"
+      },
+      {
+        "id": "data.runs.name#Example for repeating hdf5 links.Example",
+        "definition": "Example for repeating hdf5 links.Example.Runs.name",
+        "path_archive": "data.runs.0.name",
+        "segments": {
+          "1": {
+            "path": "data",
+            "definitions": [
+              "Example for repeating hdf5 links.Example",
+              "nomad.datamodel.metainfo.basesections.v1.HDF5Normalizer"
+            ]
+          },
+          "2": {
+            "path": "runs",
+            "definitions": [
+              "Example for repeating hdf5 links.Example.Runs"
+            ]
+          },
+          "3": {
+            "path": "name",
+            "definitions": [
+              "Example for repeating hdf5 links.Example.Runs"
+            ]
+          }
+        },
+        "str_value": "MC_1"
+      },
+      {
+        "id": "data.runs.name#Example for repeating hdf5 links.Example",
+        "definition": "Example for repeating hdf5 links.Example.Runs.name",
+        "path_archive": "data.runs.1.name",
+        "segments": {
+          "1": {
+            "path": "data",
+            "definitions": [
+              "Example for repeating hdf5 links.Example",
+              "nomad.datamodel.metainfo.basesections.v1.HDF5Normalizer"
+            ]
+          },
+          "2": {
+            "path": "runs",
+            "definitions": [
+              "Example for repeating hdf5 links.Example.Runs"
+            ]
+          },
+          "3": {
+            "path": "name",
+            "definitions": [
+              "Example for repeating hdf5 links.Example.Runs"
+            ]
+          }
+        },
+        "str_value": "MC_2"
+      }
+    ]
+  },
+  "results": {
+    "properties": {}
+  },
+  "definitions": {
+    "m_def": "nomad.metainfo.metainfo.Package",
+    "m_parent_sub_section": "definitions",
+    "name": "Example for repeating hdf5 links",
+    "section_definitions": [
+      {
+        "m_def": "nomad.metainfo.metainfo.Section",
+        "m_parent_index": 0,
+        "m_parent_sub_section": "section_definitions",
+        "name": "Example",
+        "base_sections": [
+          "nomad.datamodel.data.EntryData",
+          "nomad.datamodel.metainfo.basesections.v1.HDF5Normalizer"
+        ],
+        "quantities": [
+          {
+            "m_def": "nomad.metainfo.metainfo.Quantity",
+            "m_parent_index": 0,
+            "m_parent_sub_section": "quantities",
+            "name": "data_file",
+            "type": {
+              "type_kind": "python",
+              "type_data": "str"
+            }
+          }
+        ],
+        "sub_sections": [
+          {
+            "m_def": "nomad.metainfo.metainfo.SubSection",
+            "m_parent_index": 0,
+            "m_parent_sub_section": "sub_sections",
+            "name": "runs",
+            "sub_section": "#/definitions/section_definitions/0/inner_section_definitions/0",
+            "repeats": true
+          }
+        ],
+        "inner_section_definitions": [
+          {
+            "m_def": "nomad.metainfo.metainfo.Section",
+            "m_parent_index": 0,
+            "m_parent_sub_section": "inner_section_definitions",
+            "name": "Runs",
+            "quantities": [
+              {
+                "m_def": "nomad.metainfo.metainfo.Quantity",
+                "m_parent_index": 0,
+                "m_parent_sub_section": "quantities",
+                "name": "name",
+                "type": {
+                  "type_kind": "python",
+                  "type_data": "str"
+                }
+              },
+              {
+                "m_def": "nomad.metainfo.metainfo.Quantity",
+                "m_parent_index": 1,
+                "m_parent_sub_section": "quantities",
+                "name": "T",
+                "type": {
+                  "type_kind": "numpy",
+                  "type_data": "float32"
+                },
+                "shape": [
+                  "*"
+                ],
+                "unit": "kelvin"
+              },
+              {
+                "m_def": "nomad.metainfo.metainfo.Quantity",
+                "m_parent_index": 2,
+                "m_parent_sub_section": "quantities",
+                "m_annotations": {
+                  "hdf5": [
+                    {
+                      "path": "/thermal_MC_1/Js"
+                    }
+                  ]
+                },
+                "name": "Js",
+                "type": {
+                  "type_kind": "numpy",
+                  "type_data": "float32"
+                },
+                "shape": [
+                  "*"
+                ],
+                "unit": "tesla"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

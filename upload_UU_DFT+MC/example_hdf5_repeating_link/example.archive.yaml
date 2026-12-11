@@ -1,0 +1,48 @@
+definitions:
+  name: Example for repeating hdf5 links
+  sections:
+    Example:
+      base_sections:
+        - nomad.datamodel.data.EntryData
+        - nomad.datamodel.metainfo.basesections.HDF5Normalizer
+      quantities:
+        data_file: {type: str}
+      sub_sections:
+        runs:
+          repeats: true
+          section:
+            quantities:
+              name: {type: str}
+              T:
+                type: np.float32
+                shape: ['*']
+                unit: K
+              Js:
+                type: np.float32
+                shape: ['*']
+                unit: T
+                m_annotations:
+                  hdf5:
+                    path: /thermal_MC_1/Js
+              MC_1_T:
+                type: np.float32
+                shape: ['*']
+                unit: T
+                m_annotations:
+                  hdf5:
+                    path: /thermal_MC_1/T
+              MC_1_Js:
+                type: np.float32
+                shape: ['*']
+                unit: T
+                m_annotations:
+                  hdf5:
+                    path: /thermal_MC_1/Js              
+data:
+  m_def: Example
+  data_file: example.h5
+  runs:
+    - name: MC_1
+      T: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]
+    - name: MC_2
+      T: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90]

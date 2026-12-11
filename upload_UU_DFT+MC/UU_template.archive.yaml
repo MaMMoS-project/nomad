@@ -2,9 +2,25 @@ definitions:
   name: 'Simulation data from UU with h5'
   sections:
     Simulation_data_from_UU:
+      # The ELN 'Chemical' base section (as in the original UU template)
+      # provides the chemical_formula quantity; its normalize() populates
+      # results.material server-side (elements + formula formats), so the
+      # Overview Material section is filled and element search works.
+      # Trade-off: ELN base fields (datetime, chemical_formula, ...) are
+      # editable input fields in the NOMAD 2.0 UI (accepted, matches the
+      # initial datasets). HDF5Normalizer links the quantities annotated with
+      # m_annotations.hdf5.path to datasets in the uploaded .h5 (data_file).
+      # ORDER MATTERS: PlotSection must come BEFORE HDF5Normalizer — within one
+      # section.normalize() the base-class chain runs via super(), and the h5
+      # fill happens at the END of HDF5Normalizer.normalize, so PlotSection must
+      # be earlier in the chain to see the filled values when it computes
+      # figures (verified locally 2026-12-09). Plot annotations reference the
+      # sub-section quantities as '#thermal_MC_<n>/<column>'.
       base_sections:
         - 'nomad.datamodel.metainfo.eln.Chemical'
         - 'nomad.datamodel.data.EntryData'
+        - 'nomad.datamodel.metainfo.plot.PlotSection'
+        - 'nomad.datamodel.metainfo.basesections.HDF5Normalizer'
       quantities:
         name:
           type: str
@@ -17,29 +33,121 @@ definitions:
           type: str
         owner:
           type: str
-        Js_0:
-          type: np.float32
-          unit: T
-          defaultDisplayUnit: "T"          
-        Js_300:
-          type: np.float32
-          unit: T
-          defaultDisplayUnit: "T"
-        K1_300:
-          type: np.float32
-          unit: J/m^3
-          defaultDisplayUnit: "J/m^3"
-  
+        # Elements of the dataset as a comma-separated STRING, filled from the
+        # dataset folder-name formula (same source as the ELN Chemical
+        # chemical_formula). Must NOT be a list (shape: ['*']): nomad-lab
+        # 2.0.1 HDF5Normalizer.normalize() runs re.match(h5_re, value) on EVERY
+        # str-typed quantity of this section — a list value raises
+        # "TypeError: expected string or bytes-like object, got 'list'" and
+        # aborts the whole section normalize (no hdf5 fill, and the Chemical
+        # formula -> results.material population never runs).
+        # Independent data-section quantity — no server-side conflict with
+        # chemical_formula (the ELN base only reads chemical_formula).
+        elements:
+          type: str
+          description: "Chemical elements of the dataset, comma-separated (from the folder-name formula; omitted when the cif run-section is embedded)"
+        data_file:
+          type: str
+          description: "Name of the uploaded .h5 file in the same upload (raw/); the HDF5Normalizer base section opens it and fills quantities annotated with m_annotations.hdf5.path"
+        # Searchable classification tags: ElnBaseSection.normalize() maps a
+        # section-level `tags` quantity to results.eln.tags (searchable in the
+        # NOMAD 2.0 Entries app; verified against nomad-lab 2.0.1
+        # datamodel/metainfo/eln/__init__.py + config/defaults.yaml).
+        tags:
+          # SCALAR string on purpose (comma-separated): nomad-lab 2.0.1
+          # crashes on list-valued quantities in this section twice —
+          # HDF5Normalizer.normalize() runs re.match() on every str-typed
+          # value ("expected string or bytes-like object, got 'list'") and
+          # EntryMetadata.apply_archive_metadata/add_text_search_keywords
+          # does `if not values:` on array values. A list here aborts the
+          # section normalize / text indexing. ElnBaseSection.normalize()
+          # maps this scalar to results.eln.tags (searchable in the 2.0
+          # Entries app).
+          type: str
+          description: "Searchable classification tags for this dataset, comma-separated (mapped to results.eln.tags)"
+      sub_sections:
+        # Grouping for the NOMAD Data tab: intrinsic values in their own
+        # NON-REPEATING 'intrinsic_properties' sub-section; the runner adds
+        # one NON-REPEATING 'thermal_MC_<n>' sub-section per UppASD run that
+        # actually exists in the dataset (MC_1, MC_2, ... any count — nothing
+        # is pre-declared here). Non-repeating is required for value links:
+        # create_custom_mapping() resolves a sub-section path with
+        # m_get_sub_section(sub_section, -1), which for a REPEATING
+        # sub-section is only the LAST instance — with several MC runs every
+        # instance would get the same curve. Non-repeating sub-sections have
+        # exactly one instance, so each hdf5 path fills its own card
+        # (verified locally with example_hdf5_repeating_link/).
+        intrinsic_properties:
+          repeats: false
+          section:
+            # Quantity names/units follow the mammos-entity names as-is
+            # (Js, Ku, Tc, Ms from intrinsic_properties.yaml). Descriptions
+            # with ontology label/IRI are filled at runtime from the mammos
+            # files; quantities present in the .h5 get m_annotations.hdf5.path
+            # and no inline value.
+            quantities:
+              Js:
+                type: np.float32
+                unit: T
+                defaultDisplayUnit: "T"
+                m_annotations:
+                  hdf5:
+                    path: /intrinsic_properties/Js
+              Ku:
+                type: np.float32
+                unit: MJ/m^3
+                defaultDisplayUnit: "MJ/m^3"
+                m_annotations:
+                  hdf5:
+                    path: /intrinsic_properties/Ku
+              Tc:
+                type: np.float32
+                unit: K
+                defaultDisplayUnit: "K"
+                m_annotations:
+                  hdf5:
+                    path: /intrinsic_properties/Tc
+              Ms:
+                type: np.float32
+                unit: kA/m
+                defaultDisplayUnit: "kA/m"
+                m_annotations:
+                  hdf5:
+                    path: /intrinsic_properties/Ms
+        mammos_entities:
+          repeats: true
+          section:
+            quantities:
+              name: {type: str}
+              value_key: {type: str}
+              source_type: {type: str}
+              ontology_label: {type: str}
+              ontology_iri: {type: str}
+              unit: {type: str}
+              description: {type: str}
+# Top-level metadata block (NOMAD-managed EntryMetadata; comment/references
+# are EditableUserMetadata, domain is MEnum('dft','ems','nexus') — settable
+# from the archive yaml, verified against nomad-lab 2.0.1 datamodel.py).
+metadata:
+  domain: dft
+  comment: "RSPt DFT + UppASD Monte Carlo spin dynamics, computed at Uppsala University within the EU Horizon Europe project MaMMoS (grant agreement No 101135546). Source data: github.com/MaMMoS-project/uppsala-data"
+  references:
+    - 'https://mammos-project.github.io/'
+    - 'https://github.com/MaMMoS-project/uppsala-data'
 data:
   m_def: Simulation_data_from_UU
   chemical_formula: $chemical_formula$
+  data_file: $data_file$
   institute: 'Uppsala University, Department of Physics and Astronomy; Materials Theory'
   lab_id: 'Uppsala_University'
   owner: 'Heike Herper, Mohammad Nur Hassan, Alena Vishina'
-  method: 'DFT'
+  # NOTE: a previous `method: 'DFT'` here was orphaned (no `method` quantity is
+  # declared in the section, so the value is dropped at parse time) — removed
+  # 2026-12-10; classification goes through `tags`.
+  tags: $tags$
+  name: $name$
+  short_name: $short_name$
 
   description: "Data for atomistic and spin-dynamics calculations done within the project MaMMoS at Uppsala University.\nA juypter-notebook showing how to handle the data can be found next to the raw data. \n\nAdditional information on the datasets and corresponding MODA diagrams can be found on https://mammos-project.github.io/resources.html ."
 
-  Js_0: $Js_0$
-  Js_300: $Js_300$
-  K1_300: $K1_300$
+  mammos_entities: $mammos_entities$

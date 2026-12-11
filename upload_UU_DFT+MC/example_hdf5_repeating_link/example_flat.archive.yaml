@@ -1,0 +1,40 @@
+definitions:
+  name: Example for flat (non-repeating) hdf5 links per run
+  sections:
+    ExampleFlat:
+      base_sections:
+        - nomad.datamodel.data.EntryData
+        - nomad.datamodel.metainfo.basesections.HDF5Normalizer
+      quantities:
+        data_file: {type: str}
+        MC_1_T:
+          type: np.float32
+          shape: ['*']
+          unit: K
+          m_annotations:
+            hdf5:
+              path: /thermal_MC_1/T
+        MC_1_Js:
+          type: np.float32
+          shape: ['*']
+          unit: T
+          m_annotations:
+            hdf5:
+              path: /thermal_MC_1/Js
+        MC_2_T:
+          type: np.float32
+          shape: ['*']
+          unit: K
+          m_annotations:
+            hdf5:
+              path: /thermal_MC_2/T
+        MC_2_Js:
+          type: np.float32
+          shape: ['*']
+          unit: T
+          m_annotations:
+            hdf5:
+              path: /thermal_MC_2/Js
+data:
+  m_def: ExampleFlat
+  data_file: example.h5
