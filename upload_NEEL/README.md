@@ -152,6 +152,19 @@ All authored at Institut Néel, CNRS; field names match the ones used here (see
   `$$description$$` placeholder filled from the HDF5 `sample`/`experiment_info`
   metadata) are a known missing feature — see the TODO in the script and
   `HT_datasets_structure_and_versions.md`. The CLI `--help` also prints this warning.
+- **Never create a raw folder named exactly `datasets` on NOMAD**: `datasets` is a
+  reserved token in NOMAD's graph API (`Token.DATASETS` -> `DatasetReader`,
+  `nomad/graph/graph_reader.py`), so opening such a folder in the 2.0 GUI fails with
+  "Limiting result depth is not supported in DatasetReader @ datasets". Use another
+  name (e.g. `datasets_`, `raw_data`). Verified against nomad-lab 2.0.1 source
+  (2026-12-11).
+
+## Dataset versions
+
+See `DATASET_NOTES_prior_20261211.md` and `DATASET_NOTES_20261211_0945.md` for the
+two versions of `NdCeFeB_4_6.hdf5` (files live in `datasets/prior_20261211/` and
+`datasets/20261211_0945/`; the `datasets` dir itself is gitignored, the notes are
+not).
 
 ## File Structure Details
 
