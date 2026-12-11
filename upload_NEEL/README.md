@@ -21,12 +21,11 @@ project_root/
 │   └── NEEL_template.archive.yaml                             # YAML template file
 ├── docs/                                                  # Documentation (format reference, guides, drafts)
 │   ├── HT_datasets_structure_and_versions.md              # HDF5 format versions, field reference, NOMAD DOIs
-│   ├── README_upload.md                                   # general upload README for NOMAD
 │   └── ...                                                # guides, TODO, email drafts
 ├── examples/
 │   └── read_hdf5_example.py                              # minimal h5py reader for the v0.99 files
-├── datasets/                                              # INPUT: Original HDF5 files (ships with a README.md placeholder)
-│   ├── README.md                                          # placeholder so the folder exists at checkout; .hdf5 files are gitignored
+├── datasets/                                              # INPUT: Original HDF5 files (gitignored except README.md)
+│   ├── README.md                                          # upload README for NOMAD (keeps the name README.md, upload as-is to raw root)
 │   ├── NdCeFeB_2-5/                                       # dataset used for the MaMMoS initial NOMAD dataset
 │   ├── SmFeV_3378/                                        # also shared on NOMAD (doi:10.17172/nomad.8wfe-0shj)
 │   ├── prior_20261211/ and 20261211_0945/                # versions of NdCeFeB_4_6.hdf5
@@ -125,7 +124,8 @@ All authored at Institut Néel, CNRS; field names match the ones used here (see
 
 ### Requirements
 - **Original datasets from NEEL MUST be placed in the `datasets/` subfolder**
-  (the folder ships with a `README.md` placeholder at checkout; the multi-GB
+  (the folder ships with a `README.md` at checkout — it doubles as the NOMAD upload
+  README; the multi-GB
   `.hdf5` files themselves are gitignored and must be copied in by the user)
 - The `NEEL_template.archive.yaml` template file must be present
 - Python with h5py library is required (use the repo's pixi env)
@@ -179,7 +179,7 @@ see Known Limitations):
 
 ```
 raw/
-├── README.md               # upload readme shown in the NOMAD 2.0 overview
+├── README.md               # upload readme shown in the NOMAD 2.0 overview (locally: datasets/README.md, uploaded as-is)
 ├── packages/               # shared analysis code, identical for all datasets
 ├── hdf_datasets/           # raw .hdf5 files (locally: datasets/)
 └── *.archive.yaml          # one per wafer position -> one NOMAD entry each
