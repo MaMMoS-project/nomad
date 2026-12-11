@@ -283,30 +283,52 @@ print(api.put('uploads/<PROJECT_ID>/raw/', files=files, auth=api.Auth()).status_
 ```
 
 For the full dataset upload use the retry-robust helper (gitignored, local-only)
-`local_tools/upload_uu_datasets_with_retries.py`, which uploads extras
-(`README.md`, notebook, `packages/`), then all `<name>.h5`, then all
-`<name>_structure.cif` (each dataset's crystal structure, taken from
-`<name>/structure.cif` and named like in the zip), then re-PUTs all
+`local_tools/upload_uu_datasets_with_retries.py`. **Main procedure (`--group all`,
+the default, = group `zip`): PUT each `<name>_archive.zip` to the raw/ root.**
+The server unpacks it automatically — `PUT uploads/{id}/raw/{path}` has
+`auto_decompress=true` by default in nomad-lab 2.0.1, so a `.zip` body is
+extracted and *merged* into `raw/` (collisions overwritten, the zip itself is
+not kept) and processing is triggered. Result per dataset: the entry is created
+from the unpacked `<name>.archive.yaml` + `<name>.h5`, and the full
+`raw_datasets/<name>/` tree, `<name>_structure.cif`, `README.md`, notebook and
+`packages/` appear in the upload's raw files (verified on the test project
+2026-12: 37/37 entries SUCCESS, `raw_datasets/Co3Mn2Ge/` = all 54 files present,
+18/18 figures with data). The helper verifies a zip PUT server-side by the
+*unpacked* members (h5/yaml sizes + `raw_datasets/<name>/` presence), retries
+dropped transfers (the backend can 504 on slow links; PUT is idempotent), waits
+while the project is PENDING/RUNNING, and ends with an OK/SKIP/FAILED overview
+plus per-entry status.
+
+**Alternative procedure (group `flat` = `extras,h5,yaml,cif`), also used:**
+upload the files individually — extras (`README.md`, notebook, `packages/`),
+then all `<name>.h5`, then all `<name>_structure.cif` (taken from
+`<name>/structure.cif`, named like in the zip), then re-PUT all
 `<name>.archive.yaml` (each yaml PUT triggers its own processing run, because
-processing is incremental per changed mainfile). It retries dropped transfers
-(the backend can 504 on slow links; PUT is idempotent), waits while the project
-is PENDING/RUNNING, verifies each file server-side by size (and sha256 with
-`--check-hash`), and ends with an OK/SKIP/FAILED overview plus per-entry status:
+processing is incremental per changed mainfile). The flat procedure was used
+for the first full clean-slate re-upload of the test project (2026-12) before
+the zip route was adopted; it is kept because it does not rely on server-side
+`auto_decompress`, keeps individual PUT bodies small and independently
+retryable/verifiable by size+sha256, and allows re-PUTting single files
+(e.g. one broken `.h5`) without re-sending a whole zip. Note that the flat
+procedure does NOT create the `raw_datasets/` tree on the server — only zip
+uploads do.
 
 ```bash
 cd upload_UU_DFT+MC
-./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py                 # all groups, all datasets
+./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py                 # zip group, all datasets (main procedure)
+./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py --group flat      # flat per-file procedure
 ./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py --dry-run       # plan + current server state, no writes
 ./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py --verify-only   # check server state only
-./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py --group extras --only Mn2MoB4,TaMnNi6
+./.pixi/envs/nomad-test/bin/python local_tools/upload_uu_datasets_with_retries.py --group zip --only Co3Mn2Ge
 ```
 
 Parameters (defaults): `--project-id 5GZQjwUORbWYBQrgKbXz1A` (test project),
-`--data-dir ./uppsala-data/data`, `--nomad-url https://nomad-lab.eu/backend/api`,
+`--data-dir ./uppsala-data/data`, `--zip-dir <data-dir>/../uploads`,
+`--nomad-url https://nomad-lab.eu/backend/api`,
 `--token-file ~/.config/to-nomad/token` (or env `NOMAD_CLIENT_ACCESS_TOKEN`),
-`--group all|extras,h5,yaml,cif`, `--only <names>`, `--max-retries 5`,
-`--poll-interval 10`, `--idle-timeout 1800`, `--check-hash`, `--verify-only`,
-`--dry-run`. Full reference in the script's docstring.
+`--group all(=zip)|flat|zip,extras,h5,yaml,cif`, `--only <names>`,
+`--max-retries 5`, `--poll-interval 10`, `--idle-timeout 1800`, `--check-hash`,
+`--verify-only`, `--dry-run`. Full reference in the script's docstring.
 
 See [doc/uppsala-data-nomad-upload.md](doc/uppsala-data-nomad-upload.md) section
 "Uploading to NOMAD via the API" for the full route/parameter reference
@@ -339,5 +361,9 @@ Each zip file contains:
 - `raw_datasets/[dataset_name]/` folder with original raw data
 - `packages/` folder with Python analysis tools
 
-These zip files are self-contained and ready for upload to the NOMAD repository.
+These zip files are self-contained and ready for upload to the NOMAD repository:
+PUT the zip itself to `uploads/<PROJECT_ID>/raw/` (server-side
+`auto_decompress=true` unpacks and merges it — see "Uploading to NOMAD via the
+API" above); uploading the unpacked files individually also works but does not
+create the `raw_datasets/` tree on the server.
 
