@@ -374,6 +374,9 @@ def get_position_group_paths(file_path, group_path):
                 item = container[key]
                 if not isinstance(item, h5py.Group):
                     continue
+                # v0.99 files tag flawed positions with ignored=True; skip them
+                if bool(item.attrs.get("ignored", False)):
+                    continue
                 x_name, y_name = extract_coordinates_from_name(key)
                 if x_name is not None and y_name is not None:
                     position_groups.append((key, f"{container_path}/{key}"))
@@ -540,63 +543,75 @@ def get_element_data(file_path, sample_group_path, verbose=True):
 
                 for key in results_group.keys():
                     item = results_group[key]
-                    if isinstance(item, h5py.Group) and key.startswith("Element "):
+                    if not isinstance(item, h5py.Group):
+                        continue
+                    if key.startswith("Element "):
                         # Extract element symbol from group name (e.g., 'Element C' -> 'C')
                         element_symbol = key.replace("Element ", "").strip()
+                    elif key.startswith("element_"):
+                        # v0.99 snakecase layout: 'element_nd' -> 'Nd'
+                        element_symbol = key[len("element_"):].strip().capitalize()
+                    else:
+                        continue
+                    if verbose:
+                        print(
+                            f"Found element group: {key} -> Symbol: {element_symbol}"
+                        )
+
+                    # Check if there's an 'Element' (old) or 'atom' (v0.99) dataset with atomic number
+                    element_group = item
+                    atomic_ds_name = None
+                    for cand in ("Element", "atom"):
+                        if cand in element_group:
+                            atomic_ds_name = cand
+                            break
+                    if atomic_ds_name:
+                        element_dataset = element_group[atomic_ds_name]
+                        atomic_number = float(element_dataset[()])
                         if verbose:
-                            print(
-                                f"Found element group: {key} -> Symbol: {element_symbol}"
-                            )
+                            print(f"  Atomic number from dataset: {atomic_number}")
 
-                        # Check if there's an 'Element' dataset with atomic number
-                        element_group = item
-                        if "Element" in element_group:
-                            element_dataset = element_group["Element"]
-                            atomic_number = float(element_dataset[()])
+                        # Verify if element symbol matches atomic number
+                        expected_symbol = get_element_symbol_from_atomic_number(
+                            int(atomic_number)
+                        )
+                        symbol_match = expected_symbol == element_symbol
+
+                        # Get AtomPercent value if available
+                        atom_percent = get_atom_percent_for_element(element_group)
+
+                        # Get MassPercent value if available
+                        mass_percent = get_mass_percent_for_element(element_group)
+
+                        # Only include elements that have AtomPercent field
+                        if atom_percent is not None:
+                            element_data[element_symbol] = {
+                                "group_name": key,
+                                "element_symbol": element_symbol,
+                                "atomic_number": int(atomic_number),
+                                "expected_symbol": expected_symbol,
+                                "symbol_match": symbol_match,
+                                "atom_percent": atom_percent,
+                                "mass_percent": mass_percent,  # Can be None if not available
+                            }
+
                             if verbose:
-                                print(f"  Atomic number from dataset: {atomic_number}")
-
-                            # Verify if element symbol matches atomic number
-                            expected_symbol = get_element_symbol_from_atomic_number(
-                                int(atomic_number)
-                            )
-                            symbol_match = expected_symbol == element_symbol
-
-                            # Get AtomPercent value if available
-                            atom_percent = get_atom_percent_for_element(element_group)
-
-                            # Get MassPercent value if available
-                            mass_percent = get_mass_percent_for_element(element_group)
-
-                            # Only include elements that have AtomPercent field
-                            if atom_percent is not None:
-                                element_data[element_symbol] = {
-                                    "group_name": key,
-                                    "element_symbol": element_symbol,
-                                    "atomic_number": int(atomic_number),
-                                    "expected_symbol": expected_symbol,
-                                    "symbol_match": symbol_match,
-                                    "atom_percent": atom_percent,
-                                    "mass_percent": mass_percent,  # Can be None if not available
-                                }
-
-                                if verbose:
-                                    print(
-                                        f"  Expected symbol for atomic number {int(atomic_number)}: {expected_symbol}"
-                                    )
-                                    print(
-                                        f"  Symbol match: {'✓' if symbol_match else '✗'}"
-                                    )
-                                    print(f"  AtomPercent: {atom_percent}")
-                                    if mass_percent is not None:
-                                        print(f"  MassPercent: {mass_percent}")
-                                    else:
-                                        print("  MassPercent: Not available")
-                            else:
-                                if verbose:
-                                    print(
-                                        f"  Skipping element {element_symbol}: No AtomPercent field found"
-                                    )
+                                print(
+                                    f"  Expected symbol for atomic number {int(atomic_number)}: {expected_symbol}"
+                                )
+                                print(
+                                    f"  Symbol match: {'✓' if symbol_match else '✗'}"
+                                )
+                                print(f"  AtomPercent: {atom_percent}")
+                                if mass_percent is not None:
+                                    print(f"  MassPercent: {mass_percent}")
+                                else:
+                                    print("  MassPercent: Not available")
+                        else:
+                            if verbose:
+                                print(
+                                    f"  Skipping element {element_symbol}: No AtomPercent field found"
+                                )
             else:
                 if verbose:
                     print(f"No 'results' group found in {sample_group_path}")
@@ -638,12 +653,12 @@ def get_atom_percent_for_element(element_group):
         float or None: AtomPercent value if found, None otherwise
     """
     try:
-        if "AtomPercent" in element_group:
-            atom_percent_dataset = element_group["AtomPercent"]
-            atom_percent = float(atom_percent_dataset[()])
-            return atom_percent
-        else:
-            return None
+        for name in ("atom_percent", "AtomPercent"):  # v0.99 snakecase first, old CamelCase fallback
+            if name in element_group:
+                atom_percent_dataset = element_group[name]
+                atom_percent = float(atom_percent_dataset[()])
+                return atom_percent
+        return None
     except Exception as e:
         print(f"  Error reading AtomPercent: {e}")
         return None
@@ -660,12 +675,12 @@ def get_mass_percent_for_element(element_group):
         float or None: MassPercent value if found, None otherwise
     """
     try:
-        if "MassPercent" in element_group:
-            mass_percent_dataset = element_group["MassPercent"]
-            mass_percent = float(mass_percent_dataset[()])
-            return mass_percent
-        else:
-            return None
+        for name in ("mass_percent", "MassPercent"):  # v0.99 snakecase first, old CamelCase fallback
+            if name in element_group:
+                mass_percent_dataset = element_group[name]
+                mass_percent = float(mass_percent_dataset[()])
+                return mass_percent
+        return None
     except Exception as e:
         print(f"  Error reading MassPercent: {e}")
         return None
@@ -1780,11 +1795,17 @@ def get_moke_data(file_path, sample_group_path, verbose=True):
                     print(f"Reading MOKE results data from: {results_path}")
                 results_group = f[results_path]
 
-                # Look for coercivity_m0 dataset
-                if "coercivity_m0" in results_group:
-                    coercivity_m0_group = results_group["coercivity_m0"]
+                # Look for the coercivity group: old files use 'coercivity_m0',
+                # v0.99 files use 'coercivity' (children tagged HTClass/ontology)
+                coercivity_name = None
+                for cand in ("coercivity_m0", "coercivity"):
+                    if cand in results_group:
+                        coercivity_name = cand
+                        break
+                if coercivity_name:
+                    coercivity_m0_group = results_group[coercivity_name]
                     if verbose:
-                        print("Found 'coercivity_m0' in results group.")
+                        print(f"Found '{coercivity_name}' in results group.")
 
                     # Get mean value if available
                     if "mean" in coercivity_m0_group:
@@ -1793,14 +1814,16 @@ def get_moke_data(file_path, sample_group_path, verbose=True):
                         if verbose:
                             print(f"  Coercivity mean value: {mean_value}")
 
-                        # Extract unit attribute if it exists
+                        # Extract unit attribute if it exists (v0.99: 'unit', old files: 'units')
                         unit = None
-                        if "units" in mean_dataset.attrs:
-                            unit = mean_dataset.attrs["units"]
-                            if isinstance(unit, bytes):
-                                unit = unit.decode("utf-8")
-                            if verbose:
-                                print(f"  Coercivity unit: {unit}")
+                        for attr in ("unit", "units"):
+                            if attr in mean_dataset.attrs:
+                                unit = mean_dataset.attrs[attr]
+                                break
+                        if isinstance(unit, bytes):
+                            unit = unit.decode("utf-8")
+                        if verbose:
+                            print(f"  Coercivity unit: {unit}")
 
                         moke_data = {
                             "coercivity_mean": mean_value,
@@ -1816,10 +1839,10 @@ def get_moke_data(file_path, sample_group_path, verbose=True):
                         }
                 else:
                     if verbose:
-                        print("  No 'coercivity_m0' found in results")
+                        print("  No 'coercivity_m0'/'coercivity' found in results")
                     moke_data = {
                         "data_available": False,
-                        "error": "No coercivity_m0 found",
+                        "error": "No coercivity group found",
                     }
             else:
                 if verbose:
