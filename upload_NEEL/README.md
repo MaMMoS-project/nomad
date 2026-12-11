@@ -166,6 +166,24 @@ two versions of `NdCeFeB_4_6.hdf5` (files live in `datasets/prior_20261211/` and
 `datasets/20261211_0945/`; the `datasets` dir is gitignored including the
 `*_local_notes.md` files (explicit pattern in the root `.gitignore`).
 
+## Local datasets folder vs NOMAD upload layout
+
+Locally, input `.hdf5` files live in `datasets/` (one subfolder per dataset/version,
+see `datasets/README.md`). On NOMAD the same content is uploaded into ONE project
+with this layout (never name a raw folder exactly `datasets` — reserved API token,
+see Known Limitations):
+
+```
+raw/
+├── README.md               # upload readme shown in the NOMAD 2.0 overview
+├── packages/               # shared analysis code, identical for all datasets
+├── hdf_datasets/           # raw .hdf5 files (locally: datasets/)
+└── *.archive.yaml          # one per wafer position -> one NOMAD entry each
+```
+
+The `.archive.yaml` files carry the values inline, so they do not reference the
+hdf5 path; the hdf5 files are reference raw data kept in `hdf_datasets/`.
+
 ## File Structure Details
 
 Each generated YAML file contains:
