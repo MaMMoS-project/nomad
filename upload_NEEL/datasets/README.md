@@ -72,8 +72,7 @@ Team page: https://neel.cnrs.fr/en/equipes-poles-et-services/micro-et-nanomagnet
 EDX cannot quantify boron, so the published `elemental_composition` is the
 recalculated (Nd,Ce)2Fe14B composition (all Fe assigned to the 2-14-1 phase,
 Fe/B = 14, measured Nd:Ce:Fe ratio kept), using the same method as the MaMMoS
-initial dataset (NdCeFeB_2-5 wafer, 2025-06-29). See `docs/composition_check_guide.md`
-in the repository for the exact formulas and a step-by-step manual check.
+initial dataset (NdCeFeB_2-5 wafer, 2025-06-29).
 
 ## Related NOMAD datasets
 
