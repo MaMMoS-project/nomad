@@ -13,7 +13,7 @@ This script expects and creates the following directory structure:
 
     project_root/
     ├── run_convert_NEEL_data_from_hdf5_and_create_schemas.py  (this script)
-    ├── NEEL_template.archive.yaml                             (template file)
+    ├── NEEL_template.archive.yaml.tmp                             (template file)
     ├── datasets/                                              (INPUT: place original .hdf5 files here)
     │   ├── NdCeFeB_2-5.hdf5                                   (example dataset from NEEL)
     │   ├── NdFeB.hdf5                                         (example dataset from NEEL)
@@ -54,11 +54,11 @@ datasets are large, as they contain both the original data and generated schemas
 # TODO: after new description was provided 20250626: insert new description of the data set (raw / filtered data)
 # TODO: after new .pdfs are accessible 20250626: reference to the chada-docu as .pdf on mammos-project on github
 # TODO: per-dataset templates (missing feature) — main() hard-codes
-#       NEEL_template.archive.yaml and its data.description is one fixed text
+#       NEEL_template.archive.yaml.tmp and its data.description is one fixed text
 #       (currently the SmFeV film), but we now process multiple datasets
 #       (NdCeFeB_2-5, SmFeV_3378, NdCeFeB_4_6, NdCeFeB_3_13). Need to select a
 #       template per input file (e.g. templates/<dataset>_template.archive.yaml
-#       with fallback to NEEL_template.archive.yaml) and/or make the description
+#       with fallback to NEEL_template.archive.yaml.tmp) and/or make the description
 #       a $$description$$ placeholder filled per dataset (material, raw vs
 #       filtered ESRF, film name from the HDF5 'sample' group / experiment_info).
 
@@ -1752,7 +1752,7 @@ def main(single_file=None, verbose=True, include_mass_fraction=False, create_zip
         # Define paths. Output goes to generated_schemas/ below the folder that
         # contains the .hdf5 (per-dataset output dirs avoid name clashes between
         # dataset versions); --output-dir overrides this for all files.
-        template_path = os.path.join(script_dir, "NEEL_template.archive.yaml")  # template lives next to the script in src/
+        template_path = os.path.join(script_dir, "NEEL_template.archive.yaml.tmp")  # template lives next to the script in src/
         output_dir = output_dir or os.path.join(
             os.path.dirname(file_path), "generated_schemas"
         )
@@ -2116,7 +2116,7 @@ outputs:
         description=(
             "Process NEEL HDF5 datasets and generate NOMAD schema YAML files. "
             "NOTE: all YAML files for ALL datasets are currently generated from "
-            "one single template (NEEL_template.archive.yaml) — this can become "
+            "one single template (NEEL_template.archive.yaml.tmp) — this can become "
             "a problem in the future when per-dataset descriptions/templates are "
             "needed (see TODO in this script and HT_datasets_structure_and_versions.md)."
         ),

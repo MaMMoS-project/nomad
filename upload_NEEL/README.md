@@ -18,7 +18,7 @@ The script expects and creates the following directory structure:
 project_root/
 ├── src/
 │   ├── run_convert_NEEL_data_from_hdf5_and_create_schemas.py  # Main processing script
-│   └── NEEL_template.archive.yaml                             # YAML template file
+│   └── NEEL_template.archive.yaml.tmp                             # YAML template file
 ├── docs/                                                  # Documentation (format reference, guides, drafts)
 │   ├── HT_datasets_structure_and_versions.md              # HDF5 format versions, field reference, NOMAD DOIs
 │   └── ...                                                # guides, TODO, email drafts
@@ -127,7 +127,7 @@ All authored at Institut Néel, CNRS; field names match the ones used here (see
   (the folder ships with a `README.md` at checkout — it doubles as the NOMAD upload
   README; the multi-GB
   `.hdf5` files themselves are gitignored and must be copied in by the user)
-- The `NEEL_template.archive.yaml` template file must be present
+- The `NEEL_template.archive.yaml.tmp` template file must be present
 - Python with h5py library is required (use the repo's pixi env)
 
 ### File Size Considerations
@@ -149,7 +149,7 @@ All authored at Institut Néel, CNRS; field names match the ones used here (see
 ### Known Limitations
 - **Single template for all datasets**: all generated YAML files — for every dataset
   in `datasets/` — are rendered from one hard-coded template,
-  `NEEL_template.archive.yaml`. In particular its `data.description` is one fixed
+  `NEEL_template.archive.yaml.tmp`. In particular its `data.description` is one fixed
   text, so the description is only correct for one dataset (currently the SmFeV
   film) and wrong for the others (e.g. NdCeFeB_2-5, NdCeFeB_4_6, NdCeFeB_3_13).
   Per-dataset templates (e.g. `templates/<dataset>_template.archive.yaml` or a
@@ -162,6 +162,11 @@ All authored at Institut Néel, CNRS; field names match the ones used here (see
   "Limiting result depth is not supported in DatasetReader @ datasets". Use another
   name (e.g. `datasets_`, `raw_data`). Verified against nomad-lab 2.0.1 source
   (2026-12-11).
+- **Template suffix `.archive.yaml.tmp` on purpose**: on NOMAD every raw file ending
+  in `.archive.yaml` is parsed as an entry mainfile, so the YAML template with its
+  `$$...$$` placeholders fails processing under that suffix (observed as a FAILURE entry
+  for `packages/NEEL_template.archive.yaml`, 2026-12-16). The template is therefore kept
+  and uploaded as `NEEL_template.archive.yaml.tmp` (in `packages/`).
 
 ## Dataset versions
 
