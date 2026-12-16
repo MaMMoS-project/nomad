@@ -30,3 +30,6 @@ upload_UU_DFT+MC/local_docs/
 
 # local-only tool copies (never tracked, never pushed to github)
 upload_UU_DFT+MC/local_tools/
+
+# local-only drafts (never committed/pushed)
+upload_NEEL/docs/draft_email_*.md
