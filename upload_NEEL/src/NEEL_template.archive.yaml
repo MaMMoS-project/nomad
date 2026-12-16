@@ -17,6 +17,12 @@ definitions:
         owner:
           type: str
           default: 'Nora Dempsey, Thibaut Devillers, Pierre le Berre, William Rigaut'
+        operator:
+          type: str
+          description: 'Operator who made and characterized the film (from the hdf5 sample group)'
+        fabrication_date:
+          type: str
+          description: 'Fabrication date of the film (from the hdf5 sample group)'
         xpos:
           type: np.float64
           unit: mm
@@ -43,14 +49,27 @@ definitions:
                 type: str
               atomic_fraction:
                 type: np.float64
+# Top-level metadata block (NOMAD-managed EntryMetadata; comment/references are
+# EditableUserMetadata, domain is MEnum('dft','ems','nexus') — verified against
+# nomad-lab 2.0.1 nomad/datamodel/datamodel.py:1019; 'ems' = experimental material
+# science domain, the right choice for these experimental HT datasets).
+metadata:
+  domain: ems
+  comment: "Experimental high-throughput data (EDX composition, MOKE coercivity, XRD, profilometry) on compositionally graded hard-magnet wafers, measured at CNRS Institut Neel within the EU Horizon Europe project MaMMoS (grant agreement No 101135546). Raw data: hdf_datasets/ (HDF5, writer v0.99)."
+  references:
+    - 'https://mammos-project.github.io/'
+    - 'https://neel.cnrs.fr/en/equipes-poles-et-services/micro-et-nanomagnetisme-mnm'
 data:
   m_def: Sample
+  name: '$$NEEL-Sample-001$$'
   description: "Data from one sample on a compositionally graded film deposited on a Si wafer at CNRS ."
   lab_id: 'CNRS Institut Neel'
   institute: 'CNRS Institut Neel'
   short_name: '$$NEEL-Sample-001$$'
   sample_name: '$$NEEL-Sample-002$$'
   owner: 'Nora Dempsey, Thibaut Devillers, Pierre le Berre, William Rigaut'
+  operator: $$operator$$
+  fabrication_date: $$fabrication_date$$
   
   # 'x_position', 'x_pos' and 'xposition' does not work
   xpos: $$xpos$$

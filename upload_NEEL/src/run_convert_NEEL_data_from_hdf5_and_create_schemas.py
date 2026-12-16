@@ -934,6 +934,17 @@ def create_yaml_from_template(
                 template_content = template_content.replace(
                     "$$NEEL-Sample-002$$", sample_meta["sample_name"]
                 )
+            for key in ("operator", "fabrication_date"):
+                if sample_meta.get(key):
+                    template_content = template_content.replace(
+                        f"$${key}$$", f"'{sample_meta[key]}'"
+                    )
+                else:
+                    # No value in this hdf5: drop the line so the yaml stays valid
+                    template_content = re.sub(
+                        rf"^  {key}:\s*\$\${key}\$\$\s*\n", "", template_content,
+                        flags=re.MULTILINE,
+                    )
 
         # Extract coordinate data
         x_pos = sample_data.get("x_pos_instrument") or sample_data.get("x_pos_EDX", 0.0)
@@ -1130,11 +1141,11 @@ def create_yaml_from_template(
                     flags=re.MULTILINE | re.DOTALL,
                 )
 
-        # Update the short_name to include sample coordinates
+        # Update name and short_name to include sample coordinates (unique per entry)
         coords_str = sample_key.replace("(", "").replace(")", "").replace(",", "_")
         template_content = re.sub(
-            r"short_name:\s*'\$\$NEEL-Sample-001\$\$'",
-            f"short_name: 'NEEL-Sample-{coords_str}'",
+            r"(name|short_name):\s*'\$\$NEEL-Sample-001\$\$'",
+            rf"\1: 'NEEL-Sample-{coords_str}'",
             template_content,
         )
 
