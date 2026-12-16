@@ -1,0 +1,16 @@
+# NOMAD projects to check read-only with validation/check_upload.py
+projects:
+  UU:
+    UU_data_2026 (official): 0soXVx2wRO-d2km1nWLQHA
+    UU_data_test: 5GZQjwUORbWYBQrgKbXz1A
+  IFW:
+    IFW-1: c6XYHaFnRwKGifr9-PZsbQ
+    IFW-2: 4H9bT81RTJaqmuOLcu0UYQ
+    IFW-3: MBc3OwAmRZO0uQBNM7OwEA
+    IFW-4: i7GTVxXkSritS-G0b94q8g
+    IFW-5: 0izGAb-rQK6bPK2vjHIDTw
+    IFW-6: qxCTt6oSTwisaL8C9CIRNw
+  NEEL:
+    MaMMoS_NEEL_final_dataset_2026: _6xvsS7rRPWIqZETGEAtuQ
+  UWK:
+    MaMMoS_UWK_Micromagnetics_Sm7Zr3Fe100Si20: x3GAwEtXSoK3oOI97Ttvxg
