@@ -4,13 +4,30 @@ projects:
     UU_data_2026 (official): 0soXVx2wRO-d2km1nWLQHA
     UU_data_test: 5GZQjwUORbWYBQrgKbXz1A
   IFW:
-    IFW-1: c6XYHaFnRwKGifr9-PZsbQ
-    IFW-2: 4H9bT81RTJaqmuOLcu0UYQ
-    IFW-3: MBc3OwAmRZO0uQBNM7OwEA
-    IFW-4: i7GTVxXkSritS-G0b94q8g
-    IFW-5: 0izGAb-rQK6bPK2vjHIDTw
+    IFW-1: c6XYHaFnRwKGifr9-PZsbQ  # "" by
+    IFW-2: 4H9bT81RTJaqmuOLcu0UYQ  # "" by
+    IFW-3: MBc3OwAmRZO0uQBNM7OwEA  # "" by BF
+    IFW-4: i7GTVxXkSritS-G0b94q8g  # "Impact of Mn3AlC on Hc of MnAl" by JW
+    IFW-5: 0izGAb-rQK6bPK2vjHIDTw  # "MaMMoS_IFW-TEM NdCeFeB" by PZ
     IFW-6: qxCTt6oSTwisaL8C9CIRNw
   NEEL:
     MaMMoS_NEEL_final_dataset_2026: _6xvsS7rRPWIqZETGEAtuQ
   UWK:
-    MaMMoS_UWK_Micromagnetics_Sm7Zr3Fe100Si20: x3GAwEtXSoK3oOI97Ttvxg
+    # all 13 UWK micromagnetics uploads (found via read-only GET /uploads, 2026-12-16)
+    UWK_Sm7Zr3Fe100Si20: OjVndva2TvW7iPPsaffZWg
+    UWK_SmFe11V: x3GAwEtXSoK3oOI97Ttvxg
+    UWK_Nd2Fe14B: cW4N6R6cRKCoEz0btgm8sg
+    UWK_FeNi: ddWvIcdkQsij7uzS_KEAtg
+    UWK_FeSnSb: 6fRRZ1akSZKBtowz_P2dVA
+    UWK_CoFeTa: AOIs-9F8RW6SSFah2A1ZMw
+    UWK_NdCeFeB: t6zO-0ndQOmFZ3-6yvPBlQ
+    UWK_MnAl: ZKCZ4woTTD-Bb5KpA4v6lg
+    UWK_Fe3Y: vyJeNJd7RrSvaoEAUT2WRw
+    UWK_single_grain: N0cXpkyTQKiDSGy0wLme4w
+    UWK_multi_grain: MmiQ2LYrQ12tqPPLVi6SVQ
+    UWK_MicromagneticSimulationDataSet: 1jGqIPXXTz-iVBNr3Uslxg
+    UWK_micromagnetic_simulation_2025: WoLtaC5LR3akxiQesk9xgg
+# known_issues:
+#   - .emd (TEM/EDS) parser failures on MaMMoS_IFW-TEM NdCeFeB (0izGAb-rQK6bPK2vjHIDTw):
+#     70/76 entries FAIL with 'ProcessFailure: parser failed with exception'.
+#     Known on the NOMAD discord, not fixable from our side — reported as KNOWN, not actionable.
