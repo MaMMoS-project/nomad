@@ -1,0 +1,5 @@
+.venv/
+.pixi/
+__pycache__/
+# personal selection of uploads — start from projects.yaml.template
+projects.yaml
