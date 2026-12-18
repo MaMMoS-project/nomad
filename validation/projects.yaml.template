@@ -1,0 +1,18 @@
+# Template for projects.yaml — copy this file to projects.yaml (gitignored, personal)
+# and replace the examples with your own upload ids.
+#
+# Format:
+#   projects:
+#     <group>:
+#       <label>: <upload_id>
+#       # optional per-project options:
+#       <label2>: {id: <upload_id>, expect_subfolder_entries: false}
+#
+# Any upload id works — uploads do NOT have to be published (the checker is
+# read-only and also reports unpublished/WIP uploads). The two examples below
+# just happen to be published:
+projects:
+  UWK_example:
+    UWK_NdCeFeB: t6zO-0ndQOmFZ3-6yvPBlQ   # MaMMoS_UWK_Micromagnetics_NdCeFeB, published, doi:10.17172/nomad.m6xw-76fy
+  IFW_example:
+    IFW-4: i7GTVxXkSritS-G0b94q8g         # "Impact of Mn3AlC on Hc of MnAl", published, doi:10.17172/nomad.p7rx-pmxe
