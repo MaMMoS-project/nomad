@@ -8,6 +8,14 @@ from datetime import datetime
 """
 NEEL Data Processing Script for NOMAD Schema Generation
 
+VERSION SUPPORT (confirmed with NEEL, 2026-12-17): works with both old and v0.99
+files. First-level groups are detected via the 'HT_type' attribute, falling back
+to key-name matching for old files without it (see get_ht_type/find_groups), so
+both root-level v0.99 groups (edx, moke, esrf, profil, xrd_wafer — snakecase) and
+old flat layouts are handled. The class attribute ('HT_class' in the next export,
+'HTClass' in the current NdCeFeB_4_6 file) is metadata only — this script never
+requires it for parsing.
+
 DIRECTORY STRUCTURE:
 This script expects and creates the following directory structure:
 
@@ -1902,7 +1910,8 @@ def get_moke_data(file_path, sample_group_path, verbose=True):
                 results_group = f[results_path]
 
                 # Look for the coercivity group: old files use 'coercivity_m0',
-                # v0.99 files use 'coercivity' (children tagged HTClass/ontology)
+                # v0.99 files use 'coercivity' (children tagged HT_class/HTClass + ontology;
+                # both attribute spellings are accepted, see docstring)
                 coercivity_name = None
                 for cand in ("coercivity_m0", "coercivity"):
                     if cand in results_group:
