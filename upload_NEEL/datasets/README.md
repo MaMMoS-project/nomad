@@ -93,6 +93,5 @@ initial dataset (NdCeFeB_2-5 wafer, 2025-06-29).
   library + demo notebook: https://github.com/MaMMoS-project/Advanced_Data_Visualization
 
 A dependency-free alternative is `examples/read_hdf5_example.py` (h5py only).
-The full HDF5 file is browsable directly in the NOMAD H5view previewer; no
-separate "lite" file is provided (decision confirmed with NEEL, 2026-12-17).
+The full HDF5 file is browsable directly in the NOMAD H5view previewer.
 
