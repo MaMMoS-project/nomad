@@ -319,8 +319,10 @@ def main():
     parser.add_argument("--no-report", action="store_true", help="stdout only, no report file")
     parser.add_argument("--strict", action="store_true",
                         help="exit with code 1 if any MAJOR finding (for CI gating)")
-    args = parser.parse_args()
-    only = args.upload_id
+    # upload ids may start with '-' (e.g. '-DtVO...'); argparse would treat them as
+    # options, so collect leftovers and use them as the id (or use '--' separator)
+    args, extra = parser.parse_known_args()
+    only = args.upload_id or (extra[0] if extra else None)
     report_path = args.report or f"/tmp/nomad_check_report_{time.strftime('%Y%m%d_%H%M%S')}.md"
     write_md = not args.no_report
     cfg_path = HERE / "projects.yaml"
