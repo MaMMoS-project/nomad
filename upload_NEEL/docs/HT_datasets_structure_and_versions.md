@@ -238,3 +238,30 @@ compositions.
   into `experiment_info` inside each measurement group.
 - Companion CSVs (`NdCeFeB_4_6.csv`, `datasets/NdCeFeB_3_13/.../NdCeFeB_3_13.csv`)
   hold wafer maps incl. ESRF phase data, coercivity, and process parameters.
+
+---
+
+## v0.99 canonical layout — confirmed by NEEL (Pierre Le Berre, 2026-12-17)
+
+- Root-level characterization groups in **snakecase**: `edx`, `moke`, `esrf`,
+  `profil`, `xrd_wafer` (not `measurement/` subgroups, not `xrdwafer`).
+- Class attribute will be **`HT_class`** from the next export (current
+  `NdCeFeB_4_6.hdf5` still uses `HTClass` — both spellings occur; the converter
+  treats it as metadata only and detects groups via `HT_type` with key-name
+  fallback, so old and new files both work).
+- Positions: out-of-wafer positions are filtered **before** export → the 249 EDX
+  positions in `NdCeFeB_4_6.hdf5` are intended; `ignored` flags remain in use for
+  obvious outliers (measurement issues).
+- Composition: EDX quantifies Nd, Ce, Fe; C/O/Si/Ta are listed as `element_*`
+  results for completeness but are **not** quantified and must **not** enter the
+  formula. Published composition = recalculated (Nd,Ce)₂Fe₁₄B with Fe/B = 14
+  (measured Nd:Ce:Fe ratio kept) — as in the 2025 initial upload.
+- No "lite" HDF5 file: the full file is browsable in the NOMAD H5view previewer
+  (decision confirmed 2026-12-17; scrap the lite idea).
+- Reading app for v0.99: **DaHU** (https://github.com/Combinatorials-Neel/DaHU);
+  v0.99-compatible version reaches DaHU main by 2026-01-04. ht-data-parser /
+  Advanced_Data_Visualization cover older layouts.
+- Updated hdf5 + mammos-entity re-export expected from NEEL (promised
+  2026-12-18 afternoon); after it arrives: regenerate yamls, re-validate with
+  `validation/check_upload.py`, then re-upload to `_6xvsS7rRPWIqZETGEAtuQ`
+  (re-upload needs explicit approval; branch `neel_final_before_publish`).

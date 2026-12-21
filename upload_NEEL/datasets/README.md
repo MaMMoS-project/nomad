@@ -82,11 +82,16 @@ initial dataset (NdCeFeB_2-5 wafer, 2025-06-29).
 
 ## Libraries to read the HDF5 files
 
-- ht-data-parser — current (2026) parser/writer with the MaMMoS ontology:
+- **DaHU** — the only app confirmed to support the v0.99 format of this upload
+  (root-level snakecase groups, ontology/iri attributes):
+  https://github.com/Combinatorials-Neel/DaHU
+  (note: the v0.99-compatible DaHU version reaches its main branch by 2026-01-04;
+  mirror: https://github.com/MaMMoS-project/DaHU)
+- ht-data-parser — parser/writer with the MaMMoS ontology (older layouts):
   https://github.com/MaMMoS-project/ht-data-parser
 - Advanced_Data_Visualization (`neel_data_vis.readers.read_hdf5`) — reader
   library + demo notebook: https://github.com/MaMMoS-project/Advanced_Data_Visualization
-- DaHU — Dash visualization app: https://github.com/MaMMoS-project/DaHU
 
 A dependency-free alternative is `examples/read_hdf5_example.py` (h5py only).
+The full HDF5 file is browsable directly in the NOMAD H5view previewer.
 
